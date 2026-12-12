@@ -3,7 +3,7 @@ import {cyndaquil} from "./cyndaquil.js"
 import React,{useRef,useState,useEffect} from 'react'
 import {mount} from './scene'
 import css from './style.css?inline'
-export function Pokewalker({embed=false,art=cyndaquil,children}){
+export function Pokewalker({embed=false,viewer=false,art=cyndaquil,children}){
  const canvas=useRef(),app=useRef(),[p,set]=useState(0),[full,toggle]=useState(false),[error,fail]=useState(false)
  useEffect(()=>{
   try{app.current=mount(canvas.current,embed,set,art)}catch(e){console.error(e);fail(true)}
@@ -14,7 +14,7 @@ export function Pokewalker({embed=false,art=cyndaquil,children}){
  const nearest=stages.reduce((a,b)=>Math.abs(a[0]-p)<Math.abs(b[0]-p)?a:b)
  return <figure className={'pw '+(embed?'inline ':'')+(full?'full':'')}>
  <style>{css}</style>
- <canvas ref={canvas} tabIndex={0} aria-label="Pokéwalker"/>
+ <canvas data-viewer={viewer||full} ref={canvas} tabIndex={0} aria-label="Pokéwalker"/>
  {error&&<output>WebGL 2 unavailable</output>}
  {embed&&<span className="sensor">{nearest[1]}</span>}
  <div className="bar">{children}

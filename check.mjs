@@ -117,3 +117,20 @@ for(const aspect of [.48,1,1.9])for(const [p,label] of stages){
 inspect(0)
 assert(demo.lid.visible&&demo.keypad.visible&&demo.cell.visible&&demo.front.visible)
 console.log('Reversible teardown, battery access, framing and final sensor focus passed')
+
+import {swipe} from './src/swipe.js'
+const reading=swipe(.23,false)
+assert.equal(reading(3,7),undefined)
+assert.equal(reading(12,35),undefined)
+assert.equal(reading(-90,40),undefined)
+assert.equal(swipe(.23,false)(-60,8).target,.31)
+assert.equal(swipe(.23,true)(0,-500).target,.31)
+assert.equal(swipe(.23,true)(0,70).target,.13)
+assert.equal(swipe(.23,true)(-28,1).target,.23)
+assert.equal(swipe(0,true)(90,0).progress,0)
+assert.equal(swipe(1,true)(0,-100).progress,1)
+for(const [i,[p]] of stages.entries()){
+ assert.equal(swipe(p,true)(-600,0).target,stages[i+1]?.[0]??1)
+ assert.equal(swipe(p,true)(600,0).target,stages[i-1]?.[0]??0)
+}
+console.log('Mobile swipes, page scrolling, thresholds and stage boundaries passed')

@@ -1,3 +1,4 @@
+import {swipe} from './swipe.js'
 import {pose} from './teardown.js'
 import {contactShadow} from './shadow.js'
 import * as T from 'three'
@@ -30,7 +31,18 @@ export function mount(canvas,embed,setProgress,art){
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);draw()
  })
  resize.observe(canvas)
- function scrub(v){p=T.MathUtils.clamp(v,0,1);setProgress(p);draw()}
+ let frame
+ function settle(target){
+  const from=p,start=performance.now()
+  if(motion.matches||target===from)return scrub(target)
+  function step(now){
+   const t=T.MathUtils.clamp((now-start)/200,0,1)
+   scrub(t===1?target:from+(target-from)*(1-(1-t)**3))
+   if(t<1)frame=requestAnimationFrame(step)
+  }
+  frame=requestAnimationFrame(step)
+ }
+ function scrub(v){cancelAnimationFrame(frame);p=T.MathUtils.clamp(v,0,1);setProgress(p);draw()}
  function zoom(z){scale=T.MathUtils.clamp(scale*z,.7,2.6);draw()}
  const ray=new T.Raycaster()
  function hit(e){
@@ -57,17 +69,37 @@ export function mount(canvas,embed,setProgress,art){
    canvas.setPointerCapture(e.pointerId)
    let b=!embed&&hit(e)
    if(b){key(b);return}
-   drag={orbitX,orbitY,a:e.clientX,b:e.clientY,x,y,p}
+   cancelAnimationFrame(frame)
+   drag={id:e.pointerId,orbitX,orbitY,a:e.clientX,b:e.clientY,x,y,p}
+   if(embed&&e.pointerType==='touch')drag.swipe=swipe(p,canvas.dataset.viewer==='true')
   },
   pointermove(e){
    if(!e.isPrimary)return
    if(!drag){if(!embed)canvas.style.cursor=hit(e)?'pointer':'grab';return}
    const dx=e.clientX-drag.a,dy=e.clientY-drag.b
-   if(embed&&e.pointerType==='touch')scrub(drag.p-dx/canvas.clientWidth*1.6)
+   if(drag.id!==e.pointerId)return
+   if(drag.swipe){
+    const move=drag.swipe(dx,dy)
+    if(move&&move.progress!==p)scrub(move.progress)
+   }
    else if(embed){orbitX=drag.orbitX-dy*.006;orbitY=drag.orbitY+dx*.006;draw()}
    else {x=drag.x-dy*.009;y=drag.y+dx*.009;draw()}
   },
-  lostpointercapture(){drag=null},
+  pointerup(e){
+   if(drag?.id!==e.pointerId)return
+   const gesture=drag
+   drag=null
+   if(gesture.swipe){
+    const move=gesture.swipe(e.clientX-gesture.a,e.clientY-gesture.b)
+    if(move)settle(move.target)
+   }
+  },
+  pointercancel(e){
+   if(drag?.id!==e.pointerId)return
+   if(drag.swipe&&p!==drag.p)scrub(drag.p)
+   drag=null
+  },
+  lostpointercapture(e){if(drag?.id===e.pointerId)drag=null},
   keydown(e){
    const i=['ArrowLeft','Enter','ArrowRight'].indexOf(e.key)
    if(i<0)return
@@ -82,7 +114,7 @@ export function mount(canvas,embed,setProgress,art){
   if(!motion.matches&&!document.hidden&&p<.3&&d.tick())draw()
  },400):null
  return {scrub,zoom,reset(){orbitX=orbitY=0;scale=1;x=-.34;y=-.29;scrub(0)},dispose(){
-  clearInterval(walk);clearTimeout(timer);resize.disconnect()
+  cancelAnimationFrame(frame);clearInterval(walk);clearTimeout(timer);resize.disconnect()
   for(let k in events)canvas.removeEventListener(k,events[k])
   shadow.dispose()
   scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})

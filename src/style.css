@@ -16,3 +16,9 @@ main>nav a:first-child{margin-right:auto;color:#20201f}
 body:has(.pw.full){overflow:hidden}
 .pw .bar{bottom:max(3%,env(safe-area-inset-bottom))}
 .pw .sensor{top:auto;bottom:calc(max(3%,env(safe-area-inset-bottom)) + 42px);pointer-events:none;white-space:nowrap}.pw.inline input{min-width:0}.pw.inline button{flex:none;width:36px}
+.pw.inline canvas[data-viewer="true"]{touch-action:pinch-zoom}
+@media(pointer:coarse){
+ .pw.inline input[type=range]{height:44px;margin:0;touch-action:pan-y}
+ .pw.inline button{width:42px;height:44px}
+ .pw.inline .sensor{bottom:calc(max(3%,env(safe-area-inset-bottom)) + 48px)}
+}

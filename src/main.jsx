@@ -31,7 +31,7 @@ function Preview(){
  const article=mode==='article',embed=article||mode==='teardown'
  return <main className={article?'article':''}>
  <nav><a href="#device">Pokéwalker</a><a href="#teardown">Teardown</a><a href="#article">Embed</a></nav>
- <Pokewalker key={mode} embed={embed} art={art}>{!embed&&<>
+ <Pokewalker key={mode} viewer={mode==="teardown"} embed={embed} art={art}>{!embed&&<>
  <input ref={file} type="file" hidden accept="image/png,image/apng,.bin" onChange={choose}/>
  <button style={{background:'none',border:0,font:'14px Helvetica,Arial',width:'auto',textDecoration:'underline',color:'#65635e',padding:0,cursor:'pointer'}} onClick={()=>file.current.click()}>Change sprite</button>
  {art&&<button aria-label="Reset sprite" style={{background:'none',border:0,cursor:'pointer'}} onClick={reset}>×</button>}
