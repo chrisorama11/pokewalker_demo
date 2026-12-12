@@ -1,0 +1,18 @@
+.pw{margin:0;position:relative;isolation:isolate;overflow:hidden;width:100%;height:100dvh;background:#f6f5f2;font:13px Helvetica,Arial;color:#363530}
+.pw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.pw.inline canvas{touch-action:pan-y pinch-zoom}
+.pw canvas:active{cursor:grabbing}
+.pw .bar,main>nav{position:absolute;z-index:2;display:flex;align-items:center;gap:16px;left:4%;right:4%;font:13px Helvetica,Arial}
+main>nav{top:26px}
+main>nav a{text-decoration:none;color:#65635e}
+main>nav a:first-child{margin-right:auto;color:#20201f}
+.pw .bar{bottom:3%;justify-content:center;gap:4px}
+.pw button{border:0;background:none;color:inherit;font-size:19px;width:42px;height:42px;cursor:pointer}
+.pw input{width:min(55%,320px);accent-color:#393937;height:4px;cursor:ew-resize}
+.pw .sensor,.pw output{position:absolute;left:50%;transform:translateX(-50%);top:16%}
+.article{padding:23vh 0 90vh;background:white}
+.article .pw{max-width:680px;margin:auto;height:min(108vw,495px)}
+.pw.full,.article .pw.full{position:fixed;inset:0;z-index:10;max-width:none;height:100dvh}
+body:has(.pw.full){overflow:hidden}
+.pw .bar{bottom:max(3%,env(safe-area-inset-bottom))}
+.pw .sensor{top:auto;bottom:calc(max(3%,env(safe-area-inset-bottom)) + 42px);pointer-events:none;white-space:nowrap}.pw.inline input{min-width:0}.pw.inline button{flex:none;width:36px}

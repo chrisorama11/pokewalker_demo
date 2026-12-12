@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict'
+import {unpack,previewLCD} from './src/lcd.js'
+import {assembly} from './src/device.js'
+import * as T from 'three'
+const data=new Uint8Array(1536)
+data[0]=1;data[1]=2;data[1535]=128
+const pixels=unpack(data)
+assert.deepEqual([pixels[0],pixels[96],pixels.at(-1)],[2,1,1])
+let lcd=previewLCD()
+for(let i of [0,1,-1,0,1,0,-1,0])lcd.press(i)
+assert.equal(lcd.render().view,0)
+global.document={createElement:()=>({getContext:()=>({fillRect(){},createLinearGradient:()=>({addColorStop(){}})})})}
+let d=assembly()
+d.root.updateMatrixWorld()
+let count=0
+d.root.traverse(o=>{
+ if(!o.geometry)return
+ count++
+ for(const a of Object.values(o.geometry.attributes))assert(a.array.every(Number.isFinite),o.name)
+})
+const hit=(x,y,z)=>new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(0,0,-Math.sign(z))).intersectObject(d.root)[0].object
+assert.equal(hit(0,2,100).material.map.image.width,832)
+for(let b of d.buttons)assert.equal(hit(b.position.x,b.position.y,100).userData.key??hit(b.position.x,b.position.y,100).parent.userData.key,b.userData.key)
+d.root.remove(d.cell,d.rear)
+assert.equal(hit(-5.4,14,-100).name,'BMA150')
+console.log(count,'meshes, LCD, button hits and sensor line of sight passed')
+import {packSprite} from './src/sprite.js'
+const rgba=new Uint8Array(64*48*4)
+rgba.set([0,0,0,255],0)
+rgba.set([85,85,85,255],64*7*4)
+rgba.set([170,170,170,255],64*8*4)
+const packed=packSprite(rgba)
+assert.deepEqual([packed[0],packed[1],packed[128],packed[129]],[129,1,0,1])
+const pair=new Uint8Array(1536)
+pair.set(packed)
+const walker=previewLCD(pair)
+assert.equal(walker.render().pixels[32],3)
+assert.equal(walker.render().pixels[96*8+32],1)
+assert(walker.advance())
+assert.equal(walker.render().pixels[32],0)
+walker.press(0)
+assert(!walker.advance())
+console.log('Bitplanes, frame switching and menu pause passed')
+import {split} from './src/apng.js'
+const u32=n=>Buffer.from([0,0,0,n])
+const block=(name,body)=>Buffer.concat([u32(body.length),Buffer.from(name),body,u32(0)])
+const ctl=(w,x)=>block('fcTL',Buffer.concat([u32(0),u32(w),u32(48),u32(x),Buffer.alloc(10)]))
+const sample=Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),block('IHDR',Buffer.concat([u32(64),u32(48),Buffer.alloc(5)])),ctl(64,0),block('IDAT',u32(1)),ctl(40,8),block('fdAT',Buffer.concat([u32(1),u32(2)]))])
+const frames=split(sample)
+assert.equal(frames.length,2)
+assert.equal(frames[1].x,8)
+assert.equal(new DataView(await frames[1].blob.arrayBuffer()).getUint32(16),40)
+console.log('APNG delta frame parsing passed')
+import {cyndaquil} from './src/cyndaquil.js'
+const companion=previewLCD(cyndaquil)
+assert.equal(cyndaquil.length,1536)
+for(const histogram of [[2323,154,285,310],[2408,142,225,297]]){
+ const counts=[0,0,0,0]
+ const {pixels}=companion.render()
+ for(let y=0;y<48;y++)for(let x=32;x<96;x++)counts[y===46?0:pixels[y*96+x]]++
+ assert.deepEqual(counts,histogram)
+ assert(companion.advance())
+}
+console.log('Cyndaquil: both LCD frames match source shade counts')
+import {contactShadow} from './src/shadow.js'
+const scene=new T.Scene(),device=assembly(),light=new T.DirectionalLight()
+light.position.set(-5,7,6)
+scene.add(device.root,light)
+let passes=0,target=null
+const shadow=contactShadow({getRenderTarget:()=>target,setRenderTarget(t){target=t},render(){passes++}},scene,device.root,light)
+shadow.update(0)
+const flat=shadow.floor.position.z
+shadow.update(0)
+assert.equal(passes,2)
+device.root.rotation.y=Math.PI/2
+shadow.update(0)
+assert(shadow.floor.position.z<flat-12)
+assert.equal(passes,4)
+assert.equal(target,null)
+assert.equal(scene.overrideMaterial,null)
+shadow.update(.25)
+assert(shadow.floor.material.uniforms.fade.value<1)
+shadow.update(1)
+assert(!shadow.floor.visible)
+shadow.dispose()
+assert.equal(shadow.floor.parent,null)
+console.log('Shadow rotation, cache, teardown fade and cleanup passed')
+
+import {pose,stages} from './src/teardown.js'
+const demo=assembly()
+function inspect(p,aspect=1){
+ const {size}=pose(demo,p,aspect)
+ demo.root.updateMatrixWorld()
+ const meshes=[]
+ demo.root.traverseVisible(o=>{if(o.isMesh)meshes.push(o)})
+ function first(x=0,y=0){
+  return new T.Raycaster(new T.Vector3(x,y,200),new T.Vector3(0,0,-1)).intersectObjects(meshes,false)[0]?.object
+ }
+ return {size,first,meshes}
+}
+for(const aspect of [.48,1,1.9])for(const [p,label] of stages){
+ const {size,first,meshes}=inspect(p,aspect)
+ assert(Number.isFinite(size)&&meshes.length>0,label)
+ if(p===1)assert.equal(first()?.name,'BMA150')
+ if(p===.76)for(const group of [demo.rear,demo.board]){
+  const bounds=new T.Box3().setFromObject(group)
+  assert(Math.max(-bounds.min.x,bounds.max.x)<size*Math.max(1,aspect)/2)
+ }
+ if(p===.56)for(const group of [demo.front,demo.board]){
+  const bounds=new T.Box3().setFromObject(group)
+  assert(Math.max(-bounds.min.y,bounds.max.y)<size*Math.max(1,1/aspect)/2)
+ }
+ if(p===.23)assert.equal(first(-4,-2)?.name,'Cap')
+ if(p===.13)assert.equal(first(-4,-2)?.parent,demo.lid)
+ if(p===.67||p===.65)assert.equal(first()?.parent,demo.board)
+}
+inspect(0)
+assert(demo.lid.visible&&demo.keypad.visible&&demo.cell.visible&&demo.front.visible)
+console.log('Reversible teardown, battery access, framing and final sensor focus passed')

@@ -1,0 +1,1 @@
+{"name":"pokewalker-demo","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","phone":"vite --host 0.0.0.0","test":"node check.mjs","offline":"vite build && node offline.mjs"},"dependencies":{"react":"19.1.1","react-dom":"19.1.1","three":"0.182.0"},"devDependencies":{"playwright":"1.57.0","vite":"7.2.2"}}
