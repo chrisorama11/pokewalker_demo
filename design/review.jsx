@@ -61,15 +61,15 @@ function Count(){
   <p>In this example, counting starts on the third pulse. The threshold is illustrative, not a claim about the firmware.</p>
  </div>
 }
-function Model({item,stage,api,report}){
+function Model({item,stage,api}){
  const ref=useRef(),[failed,fail]=useState(false)
  useEffect(()=>{
-  try{api.current=studio(ref.current,item.bytes,report)}catch(e){fail(true);console.error(e)}
+  try{api.current=studio(ref.current,item.bytes)}catch(e){fail(true);console.error(e)}
   return ()=>{api.current?.dispose();api.current=null}
  },[])
  useEffect(()=>{api.current?.select(item.bytes)},[item])
  useEffect(()=>{if(stage!=null)api.current?.stage(stage)},[stage])
- return failed?<p>This preview requires WebGL 2.</p>:<canvas ref={ref} tabIndex={stage==null?0:-1} aria-label={stage==null?'Drag to rotate. Press left, Enter or right.':'Pokéwalker assembly'}/>
+ return failed?<p>This preview requires WebGL 2.</p>:<canvas ref={ref} tabIndex={stage==null?0:-1} aria-label={stage==null?'Pokéwalker. Left arrow, Enter and right arrow operate the buttons.':'Pokéwalker assembly'}/>
 }
 function Story({item}){
  const [i,go]=useState(0),api=useRef()
@@ -79,7 +79,7 @@ function Story({item}){
   <h1>What counts as a step?</h1>
   <p>A pedometer can’t see your feet. All it knows is how its own case moves.</p>
   <section className="excerpt">
-   {stage!=null?<Model stage={stage} item={item} api={api} report={()=>{}}/>:i===2?<Mems/>:<Count/>}
+   {stage!=null?<Model stage={stage} item={item} api={api}/>:i===2?<Mems/>:<Count/>}
    <div className="storytext" aria-live="polite"><small>0{i+1} / 04</small><h2>{title}</h2><p>{body}</p></div>
    <footer><button disabled={!i} onClick={()=>go(i-1)}>← Back</button>
    <button onClick={()=>go((i+1)%4)}>{['Find the sensor','Move the mass','Count steps','Replay'][i]} →</button></footer>
@@ -89,20 +89,20 @@ function Story({item}){
 function Review(){
  const [items,update]=useState(()=>[...readCollection().items,...companions.slice(1)])
  const [story,page]=useState(location.hash==='#article'),[item,select]=useState(companions[0])
- const api=useRef(),[[view,choice],report]=useState([0,0])
+ const api=useRef(),[clip,setClip]=useState(false)
  useEffect(()=>{
-  function route(){page(location.hash==='#article');window.scrollTo(0,0);report([0,0])}
+  function route(){page(location.hash==='#article');window.scrollTo(0,0);setClip(false)}
   window.addEventListener('hashchange',route)
   return ()=>window.removeEventListener('hashchange',route)
  },[])
- const hint=['Drag to rotate · Press the three buttons',['Steps','Clock','Contrast','Back to walk'][choice]+' · Center to select','Left or right to change steps · Center to return','Center to return','Left or right to adjust · Center to return'][view]
  return <><style>{css}</style><nav><a href="#device"><b>Pokéwalker</b> <small>NTR-032</small></a>
  <a href={story?'#device':'#article'}>{story?'← Device':'How it counts steps →'}</a></nav>
  {story?<Story item={item}/>:<main>
-  <Model api={api} item={item} report={report}/>
-  <div className="dock"><p aria-live="polite">{hint}</p>
+  <Model api={api} item={item}/>
+  <div className="dock">
    <div className="tools"><Library item={item} select={select} items={items} update={update}/>
     <Control name="Flip device" onClick={()=>api.current?.flip()}/>
+    <button className="clip" aria-pressed={clip} onClick={()=>{api.current?.setClip(!clip);setClip(!clip)}} title={clip?'Use flat cover':'Fit belt clip'}>Clip</button>
     <Control name="Zoom in" aria-label="Toggle magnification" title="Toggle magnification" onClick={()=>api.current?.zoom()}/>
     <Control name="Reset" onClick={()=>api.current?.reset()}/>
    </div>

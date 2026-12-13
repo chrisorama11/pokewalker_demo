@@ -64,3 +64,7 @@ article>p,.storytext p{font-size:17px;line-height:1.5;color:#56554f}
  dialog{padding:16px}.list button{gap:5px;font-size:13px}
 }
 @media(max-height:470px){nav{height:46px}main{margin-top:-46px;padding:46px 0 6px}.dock p{display:none}}
+.tools .clip{font-size:13px}
+.tools .clip[aria-pressed=true]{background:#292925;color:#fff}
+main canvas:active{cursor:grabbing!important}
+@media(max-width:370px){.tools>button{min-width:34px}.dex b{max-width:54px}}

@@ -27,9 +27,10 @@ export function moulding(){
    vec3 band=vec3(.004,.004,.006);
    vec3 paint=mix(vec3(.87,.86,.82),band,smoothstep(-.95-aa,-.95+aa,casing.y));
    paint=mix(paint,vec3(.79,.012,.022),smoothstep(2.05-aa,2.05+aa,casing.y));
-   // Most of the sidewall is unpainted at the case split.
-   float interior=1.-smoothstep(4.74,4.97,casing.z);
-   float sidewall=max(1.-smoothstep(.72,1.22,casing.z),interior*(1.-smoothstep(22.8,23.38,radius)));
+   // Only inward-facing surfaces are unpainted. Depth alone also
+   // selects the outside shoulder where the shell curves toward the seam.
+   vec3 facet=cross(dFdx(casing),dFdy(casing));
+   float sidewall=step(dot(facet,casing),0.);
    paint=mix(paint,vec3(.78,.77,.74),sidewall);
    float occlusion=.78+.22*smoothstep(.05,.47,casing.z);
    if(casing.z<.02)occlusion=.55;

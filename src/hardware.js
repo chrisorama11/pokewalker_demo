@@ -56,7 +56,9 @@ export function hardware({front,rear,lid,bolts,board,keypad,cell,mat,box,mesh,st
  box(cell,ink,4.6,-6.8,-5.48,.29,3.1,.03)
  // Face, LCD carrier, backing and single silicone keypad
  const window=new T.Shape().setFromPoints([[-13, -6.7],[13,-6.7],[13,11.4],[-13,11.4]].map(v=>new T.Vector2(...v)))
- plate(front,shell,circle(0,0,20.01),4.73,1.03,[window,...keys.map(([x,y,r])=>circle(x,y,r+.19))])
+ const faceplate=plate(front,shell,circle(0,0,20.01),0,1.03,[window,...keys.map(([x,y,r])=>circle(x,y,r+.19))])
+ // Share the rim’s coordinates with the shell shader.
+ faceplate.geometry.translate(0,0,4.73)
  box(front,black,0,2.35,4.03,29,20.5,1.35,.48)
  box(front,mat(0xa6a6a3,.46,.52),0,2.35,3.31,27.85,19.4,.13)
  for(const x of [-12.8,12.8])for(const y of [-6.3,11])box(front,black,x,y,3.16,1.6,1.3,.25)

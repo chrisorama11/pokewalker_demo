@@ -57,3 +57,9 @@ The standalone page comes first. A visitor should be able to pick up the device,
 ## Review checkpoint
 
 Open Review.html. First try one button, rotate and reverse the device, and choose a different companion. Follow “How it counts steps” to the counter. The next decisions are whether the wear looks plausible, whether the list should open on all numbers or ready entries, and whether the sensor-to-counter transition makes sense. Revise the prototype first if any of those fail.
+
+## Second review
+
+Keep the light scratches and the default flat cover. Clip swaps to a rear view with a belt hook. No visible instruction line. A down-right drag should pull either visible face down and right. A drag starting on a button must leave the LCD unchanged. Check the red shoulder at a steep angle for a continuous finish and uninterrupted black stripe.
+
+The picker remains unchanged pending a choice between two [Nintendo DS layouts](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9dex#Nintendo_DS). HeartGold/SoulSilver puts the entry above a touch list. Black/White puts the preview to the left of a tall list. Keep number and name search in either version.

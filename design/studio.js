@@ -1,3 +1,5 @@
+import {beltClip} from './clip.js'
+import {turn,orient,coast,limit} from './turn.js'
 import {wear} from './wear.js'
 import * as T from 'three'
 import {assembly} from '../src/device.js'
@@ -7,7 +9,7 @@ import {buttonAt} from '../src/interaction.js'
 
 // An isolated product photography study. Three luminous panels reflect in
 // the moulding as it turns. A long lens keeps perspective subtle.
-export function studio(canvas,art,report){
+export function studio(canvas,art){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(24,1,1,500)
  const set=new T.Scene()
@@ -29,23 +31,17 @@ export function studio(canvas,art,report){
  const d=assembly(art)
  d.front.getObjectByName('Face').material.roughness=.32
  scene.add(d.root,key,rim,new T.HemisphereLight(0xf7faff,0xffeadc,.68))
- // The face plate is extruded at z=0, then positioned at 4.73 mm.
- // Bake that offset into the vertices so both meshes share casing coordinates.
- const shell=d.front.getObjectByName('Face').material
- for(const part of d.front.children){
-  if(part.material===shell&&part.position.z){
-   part.geometry.translate(0,0,part.position.z)
-   part.position.z=0
-  }
- }
+ const clip=beltClip()
+ const legend=d.lid.getObjectByName('Cover legend')
  const finish=wear(d)
- const shadow=contactShadow(renderer,scene,d.root,key)
+ let shadow=contactShadow(renderer,scene,d.root,key)
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
  let x=-.17,y=-.22,p=0,scale=1,drag,pressed,timer,frame,guide=false
  function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
   const {size,open}=pose(d,p,w/h,x,y)
+  if(!guide)orient(d.root,x,y)
   camera.aspect=w/h
   camera.position.z=165
   camera.fov=T.MathUtils.radToDeg(2*Math.atan((guide?size:62/scale)/Math.min(1,w/h)/330))
@@ -70,11 +66,24 @@ export function studio(canvas,art,report){
   }
   step(start)
  }
+ function glide(vx,vy){
+  let last=performance.now()
+  function step(now){
+   const dt=Math.max(0,now-last)
+   last=now
+   const [dx,nextX]=coast(vx,dt),[dy,nextY]=coast(vy,dt)
+   vx=nextX;vy=nextY
+   x=T.MathUtils.clamp(x+dx,-limit,limit);y+=dy
+   draw()
+   if(Math.hypot(vx,vy)>.00008)frame=requestAnimationFrame(step)
+  }
+  frame=requestAnimationFrame(step)
+ }
  function release(){if(pressed)pressed.position.z=6.37;pressed=null}
  function press(button){
   clearTimeout(timer);release();pressed=button
   button.position.z=6.09
-  report(d.press(button.userData.key));draw()
+  d.press(button.userData.key);draw()
   timer=setTimeout(()=>{release();draw()},145)
  }
  function hit(e){
@@ -84,18 +93,39 @@ export function studio(canvas,art,report){
  }
  const events={
   pointerdown(e){
-   if(guide||!e.isPrimary)return
+   if(guide||!e.isPrimary||e.button!==0)return
    cancelAnimationFrame(frame)
-   const b=hit(e)
-   if(b)return press(b)
    canvas.setPointerCapture(e.pointerId)
-   drag={x,y,left:e.clientX,top:e.clientY,id:e.pointerId}
+   const diameter=Math.min(canvas.clientWidth,canvas.clientHeight)*48*scale/62
+   drag={left:e.clientX,top:e.clientY,id:e.pointerId,diameter,time:e.timeStamp,
+    button:hit(e),vx:0,vy:0,moving:false}
   },
   pointermove(e){
    if(guide)return
    if(!drag){canvas.style.cursor=hit(e)?'pointer':'grab';return}
    if(e.pointerId!==drag.id)return
-   x=drag.x-(e.clientY-drag.top)*.009;y=drag.y+(e.clientX-drag.left)*.009;draw()
+   const dx=e.clientX-drag.left,dy=e.clientY-drag.top
+   if(!drag.moving&&Math.hypot(dx,dy)<4)return
+   drag.moving=true
+   const dt=Math.max(8,e.timeStamp-drag.time)
+   const [a,b]=turn(x,y,dx,dy,drag.diameter)
+   const smooth=(prev,angle)=>T.MathUtils.clamp(.4*prev+.6*angle/dt,-.004,.004)
+   drag.vx=smooth(drag.vx,a-x)
+   drag.vy=smooth(drag.vy,b-y)
+   drag.time=e.timeStamp;drag.left=e.clientX;drag.top=e.clientY
+   x=a;y=b
+   if(frame!==undefined)cancelAnimationFrame(frame)
+   frame=requestAnimationFrame(draw)
+  },
+  pointerup(e){
+   if(!drag||e.pointerId!==drag.id)return
+   const g=drag
+   drag=null
+   if(!g.moving&&g.button&&g.button===hit(e))press(g.button)
+   if(g.moving&&!quiet.matches&&e.timeStamp-g.time<65){
+    cancelAnimationFrame(frame)
+    glide(g.vx,g.vy)
+   }
   },
   lostpointercapture(){drag=null},
   keydown(e){
@@ -104,10 +134,18 @@ export function studio(canvas,art,report){
   }
  }
  for(const [name,fn] of Object.entries(events))canvas.addEventListener(name,fn)
- const walk=setInterval(()=>{if(!quiet.matches&&!document.hidden&&p===0&&d.tick())draw()},400)
+ const walk=setInterval(()=>{if(!quiet.matches&&!drag&&!document.hidden&&p===0&&d.tick())draw()},400)
  return {
-  select(bytes){report(d.changeSprite(bytes));draw()},
+  select(bytes){d.changeSprite(bytes);draw()},
   flip(){animate(-.1,Math.round(y/Math.PI)*Math.PI-Math.PI+.08,0,scale)},
+  setClip(on){
+   if(on)d.lid.add(clip)
+   else d.lid.remove(clip)
+   legend.visible=!on
+   shadow.dispose();shadow=contactShadow(renderer,scene,d.root,key)
+   const rear=Math.PI+Math.round((y-Math.PI)/(2*Math.PI))*2*Math.PI
+   animate(.13,rear+(on?.56:.08),0,1)
+  },
   reset(){const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));animate(x+wrap(-.17-x),y+wrap(-.22-y),0)},
   zoom(){animate(x,y,0,scale>1?1:1.42)},
   stage(value){
@@ -118,6 +156,7 @@ export function studio(canvas,art,report){
    clearInterval(walk);clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect()
    for(const [name,fn] of Object.entries(events))canvas.removeEventListener(name,fn)
    finish.dispose();shadow.dispose()
+   if(!clip.parent)d.lid.add(clip) // Dispose detached cover resources too.
    scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
    d.disposeHiddenDisplay();env.dispose();renderer.dispose()
   }

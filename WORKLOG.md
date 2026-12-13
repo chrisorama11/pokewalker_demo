@@ -74,3 +74,9 @@ The first interaction is a handheld device, with a lightly worn finish and a sea
 Run node design/build.mjs to regenerate design/Review.html. It is separate from the production entry point. The index contains 493 names, one supplied Pokémon sprite and two original unnumbered demo choices. Extra file imports are temporary. The article demonstrates a simplified threshold and does not use live motion data.
 
 In Chrome the first pass revealed a white center plate inside a red rim. The extruded plate had a separate depth offset, so the shader treated its top surface as interior plastic. The mockup bakes the offset into the geometry. A second pass softened the bright highlight. Checked the front, side and rear at desktop size, plus the center button, sensor view, slider and third simulated pulse (867 to 868) at an emulated 390 × 844. Checked a companion switch and number 155 lookup. No physical phone was tested. Production and the existing demo remain unchanged pending design feedback.
+
+## 10 — Second device review
+
+Corrected faceplate coordinates and distinguished inner plastic from the painted shoulder by surface orientation in the shared casing code. Rebuilt the review only. Kept light wear and the flat cover, added an optional belt hook with estimated dimensions and removed the instruction line. Rotation now follows screen direction, scales with device size and has a short release glide unless reduced motion is requested. A press requires release on the same button without dragging.
+
+In Chrome, dragged from the centre button and confirmed the walk screen remained visible. A tap opened the menu. Checked the continuous red shoulder and black stripe at an angle matching the reported defect, inspected the clip gap from the side and toggled back to flat. Verified the dock with the clip at an emulated 390 × 844. No physical phone test. npm test, node design/check.mjs and node design/build.mjs passed. Picker redesign awaits feedback.
