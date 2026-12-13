@@ -4,7 +4,7 @@ import * as T from 'three'
 // Evaluate it per fragment so the large triangles around the cutouts stay smooth.
 export function moulding(){
  const seated={value:1}
- const material=new T.MeshStandardMaterial({roughness:.47})
+ const material=new T.MeshStandardMaterial({roughness:.33})
  material.userData.seated=seated
  material.onBeforeCompile=s=>{
   s.uniforms.seated=seated
@@ -24,23 +24,39 @@ export function moulding(){
    #include <color_fragment>
    float radius=length(casing.xy);
    float aa=max(.008,fwidth(casing.y)*.55);
-   vec3 band=vec3(.006,.006,.008);
-   vec3 paint=mix(vec3(.84,.83,.80),band,smoothstep(-.95-aa,-.95+aa,casing.y));
-   paint=mix(paint,vec3(.68,.009,.022),smoothstep(2.05-aa,2.05+aa,casing.y));
-   float occlusion=1.;
+   vec3 band=vec3(.004,.004,.006);
+   vec3 paint=mix(vec3(.87,.86,.82),band,smoothstep(-.95-aa,-.95+aa,casing.y));
+   paint=mix(paint,vec3(.79,.012,.022),smoothstep(2.05-aa,2.05+aa,casing.y));
+   // Most of the sidewall is unpainted at the case split.
+   float interior=1.-smoothstep(4.74,4.97,casing.z);
+   float sidewall=max(1.-smoothstep(.72,1.22,casing.z),interior*(1.-smoothstep(22.8,23.38,radius)));
+   paint=mix(paint,vec3(.78,.77,.74),sidewall);
+   float occlusion=.78+.22*smoothstep(.05,.47,casing.z);
+   if(casing.z<.02)occlusion=.55;
+   if(casing.z>0.&&casing.z<2.4&&casing.y>22.5){
+    float irBox=max(abs(casing.x)-5.1,abs(casing.z-1.11)-.79);
+    paint=mix(paint,vec3(.026,.004,.009),1.-smoothstep(-.045,.045,irBox));
+   }
    if(casing.z>5.6){
     float gap=max(0.,socketDistance(casing.xy)-.17);
     float castGap=max(0.,socketDistance(casing.xy+vec2(-.19,.30)));
     occlusion*=(1.-.56*exp(-gap*6.))*(1.-seated*.34*exp(-castGap*1.85));
-    vec2 q=abs(casing.xy-vec2(0.,2.35))-vec2(12.8,8.75);
+    vec2 q=abs(casing.xy-vec2(0.,2.35))-vec2(13.25,9.05);
     float edge=max(0.,length(max(q,0.))-1.25);
-    occlusion*=1.-.31*exp(-edge*4.);
+    occlusion*=1.-.40*exp(-edge*3.5);
    }
-   diffuseColor.rgb=paint*occlusion;
+   // Small variation in mould finish, attenuated at distance.
+   vec2 grainUV=casing.xy*13.;
+   float grain=fract(52.982*fract(dot(floor(grainUV),vec2(.06711,.00584))))-.5;
+   float detail=1.-smoothstep(.6,1.7,length(fwidth(grainUV)));
+   diffuseColor.rgb=paint*occlusion*(1.+grain*.038*detail);
+  `).replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   roughnessFactor+=.08*sidewall+.06*grain*detail;
   `).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
    if(casing.z>5.16){
-    float slope=.005*radius+.11*smoothstep(17.,20.,radius);
+    float slope=.008*radius+.19*smoothstep(15.,20.,radius);
     vec3 crown=normalize(normalMatrix*vec3(casing.xy*slope/max(.001,radius),1.));
     normal=normalize(mix(crown,normal,smoothstep(20.02,21.45,radius)));
    }
@@ -59,10 +75,13 @@ function rounded(w,h,r){
 }
 
 export function display(front,mesh,texture){
- const lip=rounded(13.94,9.9,1.36)
+ const lip=rounded(14.52,10.34,1.78)
  lip.holes.push(rounded(13.19,9.15,.94))
- const frame=new T.ExtrudeGeometry(lip,{depth:.45,bevelSize:.11,bevelThickness:.11,bevelSegments:4})
- mesh(front,frame,new T.MeshStandardMaterial({color:0x242427,roughness:.39}),0,2.35,5.57).name='Window lip'
+ const frame=new T.ExtrudeGeometry(lip,{depth:.52,bevelSize:.14,bevelThickness:.14,bevelSegments:4})
+ mesh(front,frame,new T.MeshStandardMaterial({color:0x141416,roughness:.27}),0,2.35,5.57).name='Window lip'
+ const gasket=rounded(13.38,9.32,1.04)
+ gasket.holes.push(rounded(12.94,8.92,.75))
+ mesh(front,new T.ShapeGeometry(gasket),new T.MeshStandardMaterial({color:0x514e49,roughness:.55}),0,2.35,5.89).name='LCD gasket'
  const glass=new T.MeshBasicMaterial({map:texture,toneMapped:false})
  glass.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 glassNormal;\n'+s.vertexShader.replace('#include <begin_vertex>',`
@@ -72,10 +91,47 @@ export function display(front,mesh,texture){
   s.fragmentShader='varying vec3 glassNormal;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
    vec3 n=normalize(glassNormal);
-   float sky=smoothstep(.32,1.1,vMapUv.y-.23*vMapUv.x+n.y*.65+n.x*.4);
+   float tilt=vMapUv.y-.31*vMapUv.x+n.y*.89+n.x*.54;
+   float sky=smoothstep(.24,1.24,tilt);
+   float softbox=smoothstep(.69,.76,tilt)*(1.-smoothstep(.78,1.14,tilt));
+   vec2 grid=(vMapUv*vec2(104.,72.)-4.);
+   vec2 pixelWidth=fwidth(grid);
+   float resolve=1.-smoothstep(.15,.49,max(pixelWidth.x,pixelWidth.y));
+   vec2 cell=abs(fract(grid)-.5);
+   float lines=smoothstep(.37,.5,max(cell.x,cell.y));
+   float matrix=step(0.,min(grid.x,grid.y))*step(0.,min(96.-grid.x,64.-grid.y));
+   diffuseColor.rgb*=1.-.083*matrix*resolve*lines;
    float grazing=pow(1.-abs(n.z),3.);
-   diffuseColor.rgb=mix(diffuseColor.rgb*(.78+.22*abs(n.z)),vec3(.94,.97,1.),.038*sky+.22*grazing);
+   diffuseColor.rgb=mix(diffuseColor.rgb*(.78+.22*abs(n.z)),vec3(.94,.97,1.),.05*sky+.052*softbox+.28*grazing);
   `)
  }
  return mesh(front,new T.ShapeGeometry(rounded(13.2,9.17,1.02)),glass,0,2.35,5.84)
+}
+
+// A screen-space mask keeps the housing, wires and their hidden surfaces
+// together during the cutaway. Shared materials on the circuit board stay solid.
+export function cutaway(groups){
+ const amount={value:1},copies=new Map()
+ for(const group of groups)group.traverse(o=>{
+  if(!o.isMesh)return
+  if(!copies.has(o.material)){
+   const copy=o.material.clone()
+   copy.onBeforeCompile=s=>{
+    s.uniforms.partCoverage=amount
+    s.fragmentShader='uniform float partCoverage;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
+     #include <clipping_planes_fragment>
+     if(partCoverage<1.){
+      float threshold=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))));
+      if(threshold>=partCoverage)discard;
+     }
+    `)
+   }
+   copies.set(o.material,copy)
+  }
+  o.material=copies.get(o.material)
+ })
+ return value=>{
+  amount.value=value
+  for(const group of groups)group.visible=value>0
+ }
 }

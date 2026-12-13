@@ -9,7 +9,14 @@ assert.deepEqual([pixels[0],pixels[96],pixels.at(-1)],[2,1,1])
 let lcd=previewLCD()
 for(let i of [0,1,-1,0,1,0,-1,0])lcd.press(i)
 assert.equal(lcd.render().view,0)
-global.document={createElement:()=>({getContext:()=>new Proxy({createLinearGradient:()=>({addColorStop(){}})}, {get:(ctx,k)=>ctx[k]??(()=>{})})})}
+// Model checks need the canvas drawing API, but never read rendered pixels.
+function context(){
+ const noop=()=>{}
+ return {createLinearGradient:()=>({addColorStop:noop}),fillRect:noop,strokeRect:noop,
+  translate:noop,scale:noop,fillText:noop,save:noop,restore:noop,beginPath:noop,
+  arc:noop,fill:noop,lineTo:noop,stroke:noop,moveTo:noop,quadraticCurveTo:noop,closePath:noop}
+}
+global.document={createElement:()=>({getContext:context})}
 let d=assembly()
 d.root.updateMatrixWorld()
 let count=0
@@ -21,7 +28,8 @@ d.root.traverse(o=>{
 const hit=(x,y,z)=>new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(0,0,-Math.sign(z))).intersectObject(d.root)[0].object
 assert.equal(hit(0,2,100).material.map.image.width,832)
 for(let b of d.buttons)assert.equal(hit(b.position.x,b.position.y,100).userData.key??hit(b.position.x,b.position.y,100).parent.userData.key,b.userData.key)
-d.root.remove(d.cell,d.rear)
+assert.equal(hit(-5.4,14,-100).name,"Inset")
+d.root.remove(d.cell,d.rear,d.lid)
 assert.equal(hit(-5.4,14,-100).name,'BMA150')
 console.log(count,'meshes, LCD, button hits and sensor line of sight passed')
 import {packSprite} from './src/sprite.js'
@@ -193,3 +201,49 @@ for(let i=510;i<=560;i++){
  }
 }
 console.log('Shell clearance during LCD release passed')
+
+// Verify front/rear occlusion, ownership of the lid details and one common
+// cutaway threshold for both leads and the shell, independent of the PCB.
+const rearShell=demo.rear.getObjectByName('Rear')
+const compiled=object=>{
+ const program={...T.ShaderLib.standard,uniforms:{}}
+ object.material.onBeforeCompile(program)
+ return program
+}
+const coverage=compiled(rearShell).uniforms.partCoverage
+assert(coverage)
+assert.equal(compiled(demo.board.getObjectByName('CPU')).uniforms.partCoverage,undefined)
+for(const wire of wires)assert.equal(compiled(wire).uniforms.partCoverage,coverage)
+for(const label of ['Inset','Back cover','Cover legend'])assert.equal(demo.lid.getObjectByName(label).parent,demo.lid)
+assert.equal(demo.cell.getObjectByName('Battery engraving').parent,demo.cell)
+assert.equal(demo.front.getObjectByName('LCD gasket').parent,demo.front)
+assert.equal(demo.rear.getObjectByName('Rear trim').parent,demo.rear)
+inspect(.8)
+assert(Math.abs(coverage.value-.5)<1e-8)
+assert.equal(inspect(.13).first()?.name,'Inset')
+assert.equal(coverage.value,1)
+assert.equal(inspect(1).first()?.name,'BMA150')
+assert.equal(coverage.value,0)
+console.log('Lid details, front glass layers and speaker cutaway passed')
+
+// Sample scrubbing in both directions. No part may inherit stale visibility,
+// transform or flex geometry from a later pose.
+function snapshot(v,aspect){
+ const {size}=pose(demo,v,aspect)
+ demo.root.updateMatrixWorld()
+ const result=[size,coverage.value]
+ for(const g of [demo.root,demo.lid,demo.cell,demo.bolts,demo.front,demo.rear,demo.board,demo.keypad,demo.retainers,flex,...wires]){
+  result.push(+g.visible,...g.matrixWorld.elements)
+ }
+ for(const o of [flex,...wires]){
+  const a=o.geometry.attributes.position
+  for(let i=0;i<a.count;i+=5)result.push(a.getX(i),a.getY(i),a.getZ(i))
+ }
+ assert(result.every(Number.isFinite))
+ return result
+}
+for(const aspect of [.46,1,2.24,4]){
+ const forward=Array.from({length:201},(_,j)=>snapshot(j/200,aspect))
+ for(let j=200;j>=0;j--)assert.deepEqual(snapshot(j/200,aspect),forward[j])
+}
+console.log('1,608 deterministic pose samples across four aspect ratios passed')

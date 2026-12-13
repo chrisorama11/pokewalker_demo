@@ -57,6 +57,15 @@ function artwork(back,chips){
    route([[x,19],[x,17.9],[x+2.4,15.5],[x+2.4,11]])
    via(x+2.4,11)
   }
+  // Route around the cell footprint, with via pairs on the perimeter.
+  for(let i=0;i<5;i++){
+   const x=15.4+i*.46
+   route([[3+i*.51,15],[3+i*.51,12+i*.42],[x-5,12+i*.42],[x,7+i*.42],[x,-6],[x-2,-8]])
+   via(x-2,-8)
+   const y=-13.3-i*.42
+   route([[-10-i*.48,-4],[-10-i*.48,y+4],[-6-i*.48,y],[6+i*.48,y],[10+i*.48,y+4]])
+   via(10+i*.48,y+4)
+  }
   dot(4.6,-2.1,10.35,'#182121')
   for(const [,x,y,w,h] of chips){
    c.strokeStyle=silk;c.lineWidth=.095;c.strokeRect(x-w/2-.27,y-h/2-.27,w+.54,h+.54)
@@ -74,6 +83,9 @@ function artwork(back,chips){
    route([[x,1],[x,y],[x+dx*4.5,y+4.5],[x+dx*4.5,14]])
    via(x+dx*4.5,14)
   }
+  c.fillStyle='#15211d'
+  c.beginPath();c.moveTo(-13.5,-9);c.lineTo(13.5,-9);c.lineTo(13.1,-15.4)
+  c.quadraticCurveTo(0,-24.8,-13.1,-15.4);c.closePath();c.fill()
   for(const [x,y,r] of keys){
    for(let j=0;j<2;j++){
     const a=x+j*.65,b=x*.28+j*.65
@@ -97,6 +109,9 @@ function artwork(back,chips){
    route([[x,8],[x,y+2],[x-side*2,y],[side*6,y]])
    via(side*6,y)
   }
+  c.strokeStyle=silk;c.lineWidth=.11
+  c.strokeRect(-5.43,-.67,10.86,3.34)
+  print(c,-6.8,1,.74,'J1')
   print(c,0,16.7,1.2,'NTR-032')
   print(c,0,-5,.88,'SIDE A')
   for(const [x,y,label] of [[-14.5,-10,'L'],[0,-10,'OK'],[14.5,-10,'R']])print(c,x,y,.85,label)
@@ -124,10 +139,15 @@ export function populate({board,box,mesh,mat,steel,gold,dark,ceramic,outline,cyl
  for(const [name,x,y,w,h,label] of chips){
   const part=board.getObjectByName(name)
   if(!label)continue
+  part.material=mat(0x222426,.68)
   const vertical=h>w
   const {c,map}=surface(vertical?h:w,vertical?w:h,144)
   print(c,0,0,name==='CPU'?.68:.52,label)
   if(name==='CPU')print(c,0,-1,.44,'RENESAS')
+  if(name==='BMA150'){
+   c.fillStyle='#b0afa8';c.fillRect(-.86,.51,1.72,.043)
+   print(c,0,-.6,.34,'BOSCH')
+  }
   const ink=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
   const mark=mesh(part,new T.PlaneGeometry(vertical?h:w,vertical?w:h),ink,0,0,-part.geometry.parameters.depth/2-.008)
   mark.raycast=()=>{}

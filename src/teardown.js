@@ -6,15 +6,15 @@ export const stages=[
 ]
 export function pose(d,p,aspect,x=-.16,y=-.14,orbitX=0,orbitY=0){
  const s=(a,b)=>T.MathUtils.smoothstep(p,a,b)
- const turn=s(0,.13),door=s(.13,.23),screws=s(.31,.36)
+ const exit=Math.max(0,aspect-1)*34,turn=s(0,.13),door=s(.13,.23),screws=s(.31,.36)
  const flip=s(.36,.45),lift=s(.45,.51),release=s(.505,.528),fold=s(.528,.56),clear=s(.595,.65)
  const separate=s(.695,.76),back=s(.77,.88),focus=s(.89,1)
- d.lid.position.set(-64*s(.17,.23),-5*door,-9*s(.13,.17))
- d.cell.position.set(-53*s(.26,.31),0,-10*s(.23,.26))
+ d.lid.position.set(-(64+exit)*s(.17,.23),-5*door,-9*s(.13,.17))
+ d.cell.position.set(-(53+exit)*s(.26,.31),0,-10*s(.23,.26))
  const extract=(group,t,sign)=>{
   group.position.z=sign*12*T.MathUtils.smoothstep(t,0,.65)
   const spread=T.MathUtils.smoothstep(t,.55,1)
-  group.position.x=50*spread
+  group.position.x=(56+exit)*spread
   group.visible=t<1
  }
  extract(d.bolts,screws,-1)
@@ -27,9 +27,9 @@ export function pose(d,p,aspect,x=-.16,y=-.14,orbitX=0,orbitY=0){
  const angle=-.66*s(.467,.51)-2.3*fold
  d.front.rotation.x=angle
  const clearance=8*s(.51,.537)*(1-s(.547,.56))
- d.front.position.set(0,12*(1-Math.cos(angle))+26*fold+85*clear,9*lift-12*Math.sin(angle)+clearance)
+ d.front.position.set(0,12*(1-Math.cos(angle))+26*fold+(85+Math.max(0,1/aspect-1)*34)*clear,9*lift-12*Math.sin(angle)+clearance)
  d.front.visible=clear<1
- d.keypad.position.set(57*s(.58,.615),0,-8*s(.56,.58))
+ d.keypad.position.set((57+exit)*s(.58,.615),0,-8*s(.56,.58))
  d.keypad.visible=p<.615
 
  // Swing the speaker towards the solder pads. Keep this spacing during
@@ -37,7 +37,7 @@ export function pose(d,p,aspect,x=-.16,y=-.14,orbitX=0,orbitY=0){
  const swing=s(.71,.76)
  d.rear.rotation.z=-Math.PI/2*swing
  d.rear.position.set(-50*swing,0,-9*s(.695,.71))
- d.rear.visible=back<.5
+ d.housing(1-s(.775,.825))
  d.links(release,clear)
  d.root.rotation.set(x*(1-turn)+orbitX-.99*lift*(1-fold)-.12*fold*(1-clear),
   y*(1-turn)+orbitY-Math.PI*(turn-flip+back)+.24*turn*(1-flip),-.036*(1-turn),'YXZ')

@@ -9,22 +9,42 @@ export function mount(canvas,embed,setProgress,art){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-40,40,40,-40,.1,400)
  cam.position.z=200
  const env=new RoomEnvironment(),gen=new T.PMREMGenerator(renderer),target=gen.fromScene(env,.035)
- scene.environment=target.texture;scene.environmentIntensity=.21
+ scene.environment=target.texture;scene.environmentIntensity=.30
  gen.dispose();env.dispose()
- const light=new T.DirectionalLight(0xfffbf4,1.62);light.position.set(-7,9,5)
+ const light=new T.DirectionalLight(0xfffbf6,1.72);light.position.set(-60,78,68)
+ const edge=new T.DirectionalLight(0xe5eeff,.84)
+ edge.position.set(6,3,-4);scene.add(edge)
  const d=assembly(art);scene.add(light,d.root,new T.HemisphereLight(0xf5f8ff,0xffefd9,.67))
+ // Only render the key light shadow when the pose changes. LCD frame
+ // changes do not move any geometry.
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=T.PCFShadowMap
+ renderer.shadowMap.autoUpdate=false
+ light.castShadow=true
+ Object.assign(light.shadow.camera,{left:-56,right:56,top:56,bottom:-56,near:30,far:205})
+ light.shadow.camera.updateProjectionMatrix()
+ light.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?1024:2048)
+ light.shadow.bias=-.00015
+ light.shadow.normalBias=.055
+ light.shadow.radius=2
+ d.root.traverse(o=>{
+  if(!o.isMesh||o.material.transparent)return
+  o.receiveShadow=true
+  o.castShadow=true
+ })
  const shadow=contactShadow(renderer,scene,d.root,light)
  let orbitX=0,orbitY=0,x=-.16,y=-.14,scale=1,p=0,drag=null,pressed=null,timer
 
- function draw(){
+ function draw(changed=true){
   let w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
   let {size,open}=pose(d,p,w/h,x,y,orbitX,orbitY)
-  if(!embed)size=Math.min(85,64+21*Math.max(0,w/h-.7))
+  if(!embed)size=Math.min(74,60+12*Math.max(0,w/h-.8))
   size/=scale
   let unit=size/Math.min(w,h)
   cam.left=-w*unit/2;cam.right=-cam.left;cam.top=h*unit/2;cam.bottom=-cam.top;cam.updateProjectionMatrix()
   shadow.update(open)
+  if(changed)renderer.shadowMap.needsUpdate=true
   renderer.render(scene,cam)
  }
  const resize=new ResizeObserver(()=>{
@@ -32,6 +52,27 @@ export function mount(canvas,embed,setProgress,art){
  })
  resize.observe(canvas)
  let frame,destination
+ function rotate(toX,toY,toScale=scale){
+  cancelAnimationFrame(frame)
+  const a=x,b=y,c=scale,start=performance.now()
+  function step(now){
+   const t=motion.matches?1:T.MathUtils.smoothstep(now-start,0,560)
+   x=a+(toX-a)*t;y=b+(toY-b)*t;scale=c+(toScale-c)*t
+   draw()
+   if(t<1)frame=requestAnimationFrame(step)
+  }
+  step(start)
+ }
+ function flip(){
+  // Turn to the closest opposite face and remove any accumulated pitch.
+  const toY=Math.round(y/Math.PI)*Math.PI-Math.PI
+  rotate(-.08,toY+.09)
+ }
+ function reset(){
+  if(embed){orbitX=orbitY=0;scale=1;x=-.16;y=-.14;scrub(0);return}
+  const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v))
+  rotate(x+wrap(-.16-x),y+wrap(-.14-y),1)
+ }
  function settle(target){
   cancelAnimationFrame(frame)
   const from=p,start=performance.now()
@@ -51,7 +92,7 @@ export function mount(canvas,embed,setProgress,art){
  }
  function scrub(v){cancelAnimationFrame(frame);destination=undefined;progress(v)}
  function progress(v){p=T.MathUtils.clamp(v,0,1);setProgress(p);draw()}
- function zoom(z){scale=T.MathUtils.clamp(scale*z,.7,2.6);draw()}
+ function zoom(z){cancelAnimationFrame(frame);scale=T.MathUtils.clamp(scale*z,.7,2.6);draw()}
  const ray=new T.Raycaster()
  function hit(e){
   const r=canvas.getBoundingClientRect()
@@ -68,6 +109,7 @@ export function mount(canvas,embed,setProgress,art){
  const events={
   wheel(e){
    if(e.ctrlKey)return
+   if(embed&&canvas.dataset.viewer!=='true'&&Math.abs(e.deltaY)>=Math.abs(e.deltaX))return
    let delta=(e.deltaY||e.deltaX)*(e.deltaMode?16:1)
    if(embed&&((p===1&&delta>0)||(p===0&&delta<0)))return
    e.preventDefault();embed?scrub(p+delta/1750):zoom(Math.exp(-delta*.001))
@@ -76,7 +118,7 @@ export function mount(canvas,embed,setProgress,art){
    if(!e.isPrimary)return
    canvas.setPointerCapture(e.pointerId)
    let b=!embed&&hit(e)
-   if(b){key(b);return}
+   if(b){cancelAnimationFrame(frame);key(b);return}
    cancelAnimationFrame(frame);destination=undefined
    drag={id:e.pointerId,orbitX,orbitY,a:e.clientX,b:e.clientY,x,y,p}
    if(embed&&e.pointerType==='touch')drag.swipe=swipe(p,canvas.dataset.viewer==='true')
@@ -119,13 +161,13 @@ export function mount(canvas,embed,setProgress,art){
  for(let k in events)canvas.addEventListener(k,events[k],{passive:false})
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const walk=art?.length===1536?setInterval(()=>{
-  if(!motion.matches&&!document.hidden&&p<.3&&d.tick())draw()
+  if(!motion.matches&&!document.hidden&&p<.24&&d.tick())draw(false)
  },400):null
- return {scrub,advance,zoom,reset(){orbitX=orbitY=0;scale=1;x=-.16;y=-.14;scrub(0)},dispose(){
+ return {scrub,advance,zoom,flip,reset,dispose(){
   cancelAnimationFrame(frame);clearInterval(walk);clearTimeout(timer);resize.disconnect()
   for(let k in events)canvas.removeEventListener(k,events[k])
-  shadow.dispose()
+  shadow.dispose();light.shadow.dispose()
   scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
-  target.dispose();renderer.dispose()
+  d.disposeHiddenDisplay();target.dispose();renderer.dispose()
  }}
 }

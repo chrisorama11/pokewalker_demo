@@ -1,0 +1,43 @@
+# Pokéwalker · visual revision
+
+## 01 — Baseline and reference review
+
+Started from clean main at 0aeea5a (improved pcb render fidelity). The previous PCB revision is already in the checkout. This log follows the new work in order.
+
+Reference: [iFixit guide 163813](https://www.ifixit.com/Guide/Pokewalker+Disassembly/163813), especially the assembled device, battery cover, open housing and LCD connector. Proportions are estimated from photos. No photos are distributed with the demo.
+
+- The original rear lid covered a small part of the back and put the captive screw on the wrong side. The photos show a broad circular cover inside a light rim.
+- The old black band wrapped onto the sides, the button arrows pointed vertically and the display frame was very thin.
+- The board reveal removed the rear housing in the middle of a rotation. The controls also competed with the model on short screens.
+- Verification plan: geometry and line-of-sight checks, a reversible sweep through the disassembly, production and standalone builds. Browser preview was restricted in the last session. Keep simulated checks distinct from browser observations.
+
+## 02 — Rear shell and coin cell
+
+Built the large lid, perimeter steps, raised trim, recessed screw seat, speaker perforations, grip ridges, a simplified model legend and a stamped coin cell. Added a metal backing plate and retention tabs behind the LCD. Rear markings are illustrative, not a regulatory label.
+
+The previous sensor test left the lid in place. The new lid correctly obscured the chip and initially failed that test. It now checks occlusion before removing the lid and checks the sensor again afterward. All tests passed at 298 meshes.
+
+Correction to the initial inspection: Three.js starts a three-segment circle on the positive x axis. The arrows were already horizontal. Their shallow printed appearance was the issue.
+
+## 03 — Face, optics and interaction
+
+Widened the window lip, added a second gasket, and shaded the reflective LCD with a directional gradient and viewing-angle response. The pixel grid fades as the individual cells become too small to resolve. The shell has a smoother crown, fine surface variation, a darker split line, a light side band and a dark infrared window. Added key-light shadows with a smaller shadow map on touch devices. Updating the LCD alone does not request a shadow refresh.
+
+Added Flip, animated reset, an indexed slider, active navigation, keyboard focus rings, and compact controls. Kept the original routes and separated page scrolling from teardown scrubbing in the article.
+
+## 04 — Diagnostic review and internal hardware
+
+Inspected a ten-pose contact sheet rasterized directly from the Three.js mesh positions, camera transforms and normals. The simplified renderer tests silhouettes, framing and obstruction. It does not emulate WebGL lighting, shader finishes, Canvas textures or the DOM.
+
+- Masked paint on the shell interior and added screw bosses, ribs, LCD brackets, speaker seats and solder points. Reduced the speaker radius to avoid the coin-cell well.
+- Detailed the spring contacts, battery insulation, button contact strip, PCB markings and routes. These are visual estimates. The demo does not model electrical continuity.
+- Preserved speaker lead attachment during the turn. The rear assembly and leads fade together using one screen-space threshold so rear surfaces do not show through the housing.
+- Extended departing parts' travel on wide or tall screens. Reworked the single-axis sensor schematic and added a live reading and return-to-rest control.
+
+## 05 — Verification and handoff
+
+- Inspected a second ten-pose diagnostic sheet between stops. Inspected the opening, cover travel, keypad clearance, board flip and sensor approach.
+- `npm test` passed. The model has 334 meshes. The new scrub test compares transforms, visibility, ribbon and wire samples in both directions at 201 positions for each of four aspect ratios (0.46, 1, 2.24 and 4). The UI test renders React markup for the device, teardown, article embed and MEMS model. It does not execute pointer events or lay out CSS.
+- `npm run offline` passed. The JavaScript bundle was 777.31 kB (219.35 kB gzip). Vite warns above 500 kB. The single bundle keeps the offline copy portable. An HTML parser verified one inline module, no external asset script and the new controls and materials.
+- `git diff --check` passed. Changes remain local to the project. The standalone Pokewalker.html is generated and ignored by Git.
+- The browser blocked local file access. Final WebGL appearance, real-device gesture feel and frame rate remain unverified. The two diagnostic sheets were temporary engineering checks and are not screenshots of the finished product.
