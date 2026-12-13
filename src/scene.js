@@ -1,5 +1,5 @@
 import {swipe} from './swipe.js'
-import {pose} from './teardown.js'
+import {pose,stages} from './teardown.js'
 import {contactShadow} from './shadow.js'
 import * as T from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -9,12 +9,12 @@ export function mount(canvas,embed,setProgress,art){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-40,40,40,-40,.1,400)
  cam.position.z=200
  const env=new RoomEnvironment(),gen=new T.PMREMGenerator(renderer),target=gen.fromScene(env,.035)
- scene.environment=target.texture;scene.environmentIntensity=.32
+ scene.environment=target.texture;scene.environmentIntensity=.21
  gen.dispose();env.dispose()
- const light=new T.DirectionalLight(0xfffbf6,1.15);light.position.set(-5,7,6)
- const d=assembly(art);scene.add(light,d.root)
+ const light=new T.DirectionalLight(0xfffbf4,1.62);light.position.set(-7,9,5)
+ const d=assembly(art);scene.add(light,d.root,new T.HemisphereLight(0xf5f8ff,0xffefd9,.67))
  const shadow=contactShadow(renderer,scene,d.root,light)
- let orbitX=0,orbitY=0,x=-.34,y=-.29,scale=1,p=0,drag=null,pressed=null,timer
+ let orbitX=0,orbitY=0,x=-.16,y=-.14,scale=1,p=0,drag=null,pressed=null,timer
 
  function draw(){
   let w=canvas.clientWidth,h=canvas.clientHeight
@@ -31,18 +31,26 @@ export function mount(canvas,embed,setProgress,art){
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);draw()
  })
  resize.observe(canvas)
- let frame
+ let frame,destination
  function settle(target){
+  cancelAnimationFrame(frame)
   const from=p,start=performance.now()
   if(motion.matches||target===from)return scrub(target)
+  destination=target
   function step(now){
-   const t=T.MathUtils.clamp((now-start)/200,0,1)
-   scrub(t===1?target:from+(target-from)*(1-(1-t)**3))
+   const t=T.MathUtils.clamp((now-start)/360,0,1)
+   progress(t===1?target:from+(target-from)*t*t*(3-2*t))
+   if(t===1)destination=undefined
    if(t<1)frame=requestAnimationFrame(step)
   }
   frame=requestAnimationFrame(step)
  }
- function scrub(v){cancelAnimationFrame(frame);p=T.MathUtils.clamp(v,0,1);setProgress(p);draw()}
+ function advance(direction){
+  const start=destination??p
+  settle(direction>0?stages.find(([v])=>v>start)?.[0]??1:stages.findLast(([v])=>v<start)?.[0]??0)
+ }
+ function scrub(v){cancelAnimationFrame(frame);destination=undefined;progress(v)}
+ function progress(v){p=T.MathUtils.clamp(v,0,1);setProgress(p);draw()}
  function zoom(z){scale=T.MathUtils.clamp(scale*z,.7,2.6);draw()}
  const ray=new T.Raycaster()
  function hit(e){
@@ -69,7 +77,7 @@ export function mount(canvas,embed,setProgress,art){
    canvas.setPointerCapture(e.pointerId)
    let b=!embed&&hit(e)
    if(b){key(b);return}
-   cancelAnimationFrame(frame)
+   cancelAnimationFrame(frame);destination=undefined
    drag={id:e.pointerId,orbitX,orbitY,a:e.clientX,b:e.clientY,x,y,p}
    if(embed&&e.pointerType==='touch')drag.swipe=swipe(p,canvas.dataset.viewer==='true')
   },
@@ -104,7 +112,7 @@ export function mount(canvas,embed,setProgress,art){
    const i=['ArrowLeft','Enter','ArrowRight'].indexOf(e.key)
    if(i<0)return
    e.preventDefault()
-   if(embed)scrub(p+(i-1)*.05)
+   if(embed)advance(i===0?-1:1)
    else key(d.buttons[i])
   }
  }
@@ -113,7 +121,7 @@ export function mount(canvas,embed,setProgress,art){
  const walk=art?.length===1536?setInterval(()=>{
   if(!motion.matches&&!document.hidden&&p<.3&&d.tick())draw()
  },400):null
- return {scrub,zoom,reset(){orbitX=orbitY=0;scale=1;x=-.34;y=-.29;scrub(0)},dispose(){
+ return {scrub,advance,zoom,reset(){orbitX=orbitY=0;scale=1;x=-.16;y=-.14;scrub(0)},dispose(){
   cancelAnimationFrame(frame);clearInterval(walk);clearTimeout(timer);resize.disconnect()
   for(let k in events)canvas.removeEventListener(k,events[k])
   shadow.dispose()

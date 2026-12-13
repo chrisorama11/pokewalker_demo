@@ -9,7 +9,7 @@ assert.deepEqual([pixels[0],pixels[96],pixels.at(-1)],[2,1,1])
 let lcd=previewLCD()
 for(let i of [0,1,-1,0,1,0,-1,0])lcd.press(i)
 assert.equal(lcd.render().view,0)
-global.document={createElement:()=>({getContext:()=>({fillRect(){},createLinearGradient:()=>({addColorStop(){}})})})}
+global.document={createElement:()=>({getContext:()=>new Proxy({createLinearGradient:()=>({addColorStop(){}})}, {get:(ctx,k)=>ctx[k]??(()=>{})})})}
 let d=assembly()
 d.root.updateMatrixWorld()
 let count=0
@@ -134,3 +134,62 @@ for(const [i,[p]] of stages.entries()){
  assert.equal(swipe(p,true)(600,0).target,stages[i-1]?.[0]??0)
 }
 console.log('Mobile swipes, page scrolling, thresholds and stage boundaries passed')
+
+const face=d.root.getObjectByName('Face')
+const plastic={...T.ShaderLib.standard,uniforms:{}}
+face.material.onBeforeCompile(plastic)
+assert(plastic.fragmentShader.includes('normal=normalize(mix(crown'))
+const lens=hit(0,2,100),glass={...T.ShaderLib.basic}
+lens.material.onBeforeCompile(glass)
+assert(glass.fragmentShader.includes('float grazing='))
+assert.equal(hit(13.6,2,100).name,'Window lip')
+assert(lens.position.z<6)
+assert.equal(d.front.children.filter(o=>o.name==='Button socket').length,3)
+for(const b of d.buttons){
+ const {x,y}=b.position,r=b.userData.key?2.72:3.48
+ assert(Math.hypot(x,y)+r+.2<20)
+ assert.equal(hit(x+r+.10,y,100).name,'Button socket')
+}
+console.log('Shell and LCD shader hooks, recessed display and button clearance passed')
+
+import {fasteners} from './src/pcb.js'
+const flex=demo.root.getObjectByName('LCD flex')
+const wires=demo.root.children.filter(o=>o.name==='Piezo lead')
+assert.equal(wires.length,2)
+for(const reverse of [false,true]){
+ for(const [p] of reverse?[...stages].reverse():stages){
+  const {first}=inspect(p)
+  assert.equal(flex.visible,p<.65)
+  assert.equal(demo.retainers.visible,p<=.65)
+  assert(wires.every(w=>w.visible===demo.rear.visible))
+  if(p===.51)assert.equal(first(0,0),flex)
+  if(p===.56){
+   assert.equal(demo.keypad.parent,demo.front)
+   assert.equal(demo.keypad.position.length(),0)
+  }
+  if(p===.65){
+   for(const [x,y] of fasteners)assert.equal(first(x,y).parent,demo.retainers)
+   assert.equal(first(0,-14.6).name,'Side A')
+  }
+  if(p===.88){
+   assert.equal(first(5.4,14).name,'BMA150')
+   assert.equal(first(12,4).name,'CPU')
+   assert.equal(first(9,14).name,'EEPROM')
+   assert.equal(first(5,-15).name,'Side B')
+  }
+ }
+}
+console.log('Front assembly, ribbon, PCB fasteners, speaker and both board faces passed')
+
+// Check the moving outer rim between detents as well as the static poses.
+for(let i=510;i<=560;i++){
+ pose(demo,i/1000,1)
+ demo.front.updateMatrix()
+ const rim=demo.front.getObjectByName('Face').geometry.attributes.position
+ const point=new T.Vector3()
+ for(let j=0;j<rim.count;j++){
+  point.fromBufferAttribute(rim,j).applyMatrix4(demo.front.matrix)
+  if(Math.hypot(point.x,point.y)<22)assert(point.z>1.1,'Rim intersects populated PCB at '+i)
+ }
+}
+console.log('Shell clearance during LCD release passed')

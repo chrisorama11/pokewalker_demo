@@ -18,7 +18,7 @@ export function Pokewalker({embed=false,viewer=false,art=cyndaquil,children}){
  {error&&<output>WebGL 2 unavailable</output>}
  {embed&&<span className="sensor">{nearest[1]}</span>}
  <div className="bar">{children}
- {embed?<><button aria-label="Previous part" onClick={()=>app.current.scrub(stages.findLast(([v])=>v<p-.001)?.[0]??0)}>‹</button><input type="range" aria-valuetext={nearest[1]} min="0" max="1000" value={Math.round(p*1000)} aria-label="Teardown" onChange={e=>app.current.scrub(e.target.value/1000)}/><button aria-label="Next part" onClick={()=>app.current.scrub(stages.find(([v])=>v>p+.001)?.[0]??1)}>›</button><button aria-label="Expand / collapse" onClick={()=>toggle(!full)}>{full?'×':'⛶'}</button></>:<><button aria-label="Zoom out" onClick={()=>app.current.zoom(.86)}>−</button><button aria-label="Zoom in" onClick={()=>app.current.zoom(1.16)}>+</button></>}
+ {embed?<><button aria-label="Previous part" onClick={()=>app.current.advance(-1)}>‹</button><input type="range" aria-valuetext={nearest[1]} min="0" max="1000" value={Math.round(p*1000)} aria-label="Teardown" onChange={e=>app.current.scrub(e.target.value/1000)}/><button aria-label="Next part" onClick={()=>app.current.advance(1)}>›</button><button aria-label="Expand / collapse" onClick={()=>toggle(!full)}>{full?'×':'⛶'}</button></>:<><button aria-label="Zoom out" onClick={()=>app.current.zoom(.86)}>−</button><button aria-label="Zoom in" onClick={()=>app.current.zoom(1.16)}>+</button></>}
  <button aria-label="Reset" onClick={()=>app.current.reset()}>↺</button></div>
  </figure>
 }

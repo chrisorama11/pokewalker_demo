@@ -19,7 +19,7 @@ const blur=`
      float t=float(i);
      float weight=exp(-t*t/18.);
      sum+=weight*vec2(texture2D(source,p+axis*t*.28).r,
-                      texture2D(source,p+axis*t*1.05).g);
+                      texture2D(source,p+axis*t*.77).g);
      total+=weight;
    }
    return sum/total;
@@ -47,7 +47,7 @@ export function contactShadow(renderer,scene,root,light){
     uniform float fade;
     void main(){
      vec2 s=filterShadow(vec2(1.-vUv.x,vUv.y));
-     gl_FragColor=vec4(vec3(.06),fade*dot(s,vec2(.28,.22)));
+     gl_FragColor=vec4(vec3(.06),fade*dot(s,vec2(.32,.19)));
     }`:`void main(){gl_FragColor=vec4(filterShadow(vUv),0.,1.);}`)
   }))
  }
@@ -63,7 +63,7 @@ export function contactShadow(renderer,scene,root,light){
   const key=[...root.quaternion,open,...light.position].join(',')
   if(last===key)return
   const z=new T.Box3().setFromObject(root,true).min.z
-  const offset=1.4/light.position.z
+  const offset=1.85/light.position.z
   floor.position.set(-light.position.x*offset,-light.position.y*offset,z-.1)
   camera.position.set(0,0,z-1)
   camera.lookAt(0,0,z)
