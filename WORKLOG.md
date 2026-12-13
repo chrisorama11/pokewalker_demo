@@ -66,3 +66,11 @@ Published picker milestone 3a46535 after explicit approval. Added a 14-stop insp
 Component identification follows [Dmitry Grinberg’s Pokéwalker hardware investigation](https://dmitry.gr/?proj=28.+pokewalker&r=05.Projects). The package shapes, routing, printed details, optical windows and pin geometry are illustrative. The Steam Deck reference site was inaccessible during this pass. The ryOS Finder documentation informed the local collection interaction.
 
 Reviewed two geometry sheets for the new sequence and verified the package center ray, pivot and bounds across four aspect ratios. The full test suite, production and offline builds passed. The browser preview restriction remains, so these checks do not establish final WebGL lighting or physical phone performance. The picker’s two thumbnail frames use offset timing, with motion disabled when requested by the viewer.
+
+## 09 — Interview and review mockup
+
+The first interaction is a handheld device, with a lightly worn finish and a searchable, numbered picker. The technical article gets a directed footstep-to-counter sequence. Later topics include buttons and infrared. See design/SPEC.md for the interview decisions, acceptance checks and proposed milestones.
+
+Run node design/build.mjs to regenerate design/Review.html. It is separate from the production entry point. The index contains 493 names, one supplied Pokémon sprite and two original unnumbered demo choices. Extra file imports are temporary. The article demonstrates a simplified threshold and does not use live motion data.
+
+In Chrome the first pass revealed a white center plate inside a red rim. The extruded plate had a separate depth offset, so the shader treated its top surface as interior plastic. The mockup bakes the offset into the geometry. A second pass softened the bright highlight. Checked the front, side and rear at desktop size, plus the center button, sensor view, slider and third simulated pulse (867 to 868) at an emulated 390 × 844. Checked a companion switch and number 155 lookup. No physical phone was tested. Production and the existing demo remain unchanged pending design feedback.

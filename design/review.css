@@ -1,0 +1,66 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4ef;color:#272722;font:15px 'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,a,input{font:inherit;color:inherit}
+a{text-decoration:none}
+button{cursor:pointer;border:none;background:none;padding:0}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:2px solid #bd4232;outline-offset:2px}
+nav,footer,header,.switch,.tools,.dex,.list button,.tools>button{display:flex;align-items:center}
+nav,footer,header{justify-content:space-between}
+nav{height:74px;padding:0 4vw;font-size:14px;position:relative;z-index:1}
+nav b{font-size:19px;letter-spacing:-.7px}
+small{font:11px ui-monospace,monospace;letter-spacing:.06em;color:#6b6962}
+nav small{margin-left:10px}
+main{background:radial-gradient(ellipse at 39% 25%,#fffefa,#f3f1ec 65%,#e8e5de);display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;padding:74px 0 max(25px,env(safe-area-inset-bottom));margin-top:-74px}
+canvas{display:block;width:100%;height:100%;min-height:0}
+main canvas{touch-action:none;cursor:grab}
+main canvas:active{cursor:grabbing!important}
+.dock{text-align:center;justify-self:center}
+.dock p{font-size:13px;margin:8px 0 17px;color:#64615a}
+.tools{background:#fffc;border:1px solid #0001;box-shadow:0 2px 3px #3527100d,0 8px 24px #3527100c;border-radius:18px;padding:5px;justify-content:center;width:max-content;margin:auto}
+.tools>button,header button{border-radius:12px;min-width:42px;height:44px;justify-content:center;font-size:14px}
+.tools>button:hover,.list button:enabled:hover,header button:hover{background:#ecece6}
+.dex{gap:8px;padding:0 12px 0 6px}
+.dex b,.list b{font-weight:500}
+.dex b{max-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dex svg,.list svg,.list i{width:46px;height:36px}
+.dex span,.list span,dialog p,.sample p{font-size:12px;color:#696860}
+dialog{color:inherit;width:min(440px,95vw);max-width:none;padding:22px;border:0;border-radius:20px;background:#faf9f5;box-shadow:0 18px 64px #25241935}
+dialog::backdrop{background:#28261f35;backdrop-filter:blur(7px)}
+h2{margin:0;font-size:23px;letter-spacing:-.8px;font-weight:550}
+header button{font-size:24px}
+dialog input[type=search]{width:100%;font-size:16px;border:1px solid #dedbd3;padding:11px;background:#fff;border-radius:9px;margin:10px 0}
+.switch{gap:20px;margin:6px 0 12px}
+.switch button{font-size:14px;color:#636158;padding:7px 0;border-bottom:2px solid transparent}
+.switch [aria-pressed=true]{color:#222;border-color:#c03d30}
+.list{overflow:auto;max-height:min(42dvh,370px);overscroll-behavior:contain}
+.list button{width:100%;height:56px;gap:10px;padding:0 10px;border-radius:8px;text-align:left}
+.list button[aria-pressed=true]{background:#e7ebdd}
+.list span{margin-left:auto}
+.list i{border-radius:4px;background:repeating-linear-gradient(-45deg,#0000 0 3px,#25251d12 3px 4px)}
+dialog p,.sample p{line-height:1.5}
+.import,.sample button,.excerpt footer button:last-child{background:#292925;border-radius:9px;padding:12px 16px;color:white;font-size:14px}
+article{max-width:650px;padding:50px 20px 100px;margin:auto}
+article h1{font:normal clamp(32px,6vw,50px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:16px 0}
+article>p,.storytext p{font-size:17px;line-height:1.5;color:#56554f}
+.excerpt{margin-top:32px;background:#fffdf9;border:1px solid #e6e3db;border-radius:17px;padding:20px}
+.excerpt canvas,.sample,.pw-mems{height:clamp(250px,38dvh,340px);width:100%;margin:0}
+.excerpt footer{padding-top:12px;border-top:1px solid #dedbd3}
+.storytext{padding:16px 0 2px}
+.storytext h2{margin-top:7px}
+.storytext p{font-size:15px;margin-top:8px;min-height:4.5em}
+.pw-mems,.sample{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:10px}
+.pw-mems svg,.sample svg{min-height:0;max-height:60%;width:100%}
+.pw-mems figcaption,.pw-mems div{display:flex;align-items:center;justify-content:space-between;width:93%;font-size:13px}
+.pw-mems input{accent-color:#bd4232;min-width:0;flex:1;margin:0 10px}
+.pw-mems button{text-decoration:underline;font-size:12px;padding:6px}
+.sample output{font:36px ui-monospace,monospace}
+.sample p{margin:0;max-width:380px;text-align:center}
+@media(max-width:500px){
+ nav small,.dex span{display:none}nav{font-size:13px}
+ .dex b{max-width:76px}.dex{padding-right:6px}
+ .tools>button{min-width:39px}.dock p{font-size:12px}
+ article{padding:24px 14px 60px}.excerpt{padding:14px}
+ dialog{padding:16px}.list button{gap:5px;font-size:13px}
+}
+@media(max-height:470px){nav{height:46px}main{margin-top:-46px;padding:46px 0 6px}.dock p{display:none}}
