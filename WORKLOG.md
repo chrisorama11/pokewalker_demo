@@ -41,3 +41,12 @@ Inspected a ten-pose contact sheet rasterized directly from the Three.js mesh po
 - `npm run offline` passed. The JavaScript bundle was 777.31 kB (219.35 kB gzip). Vite warns above 500 kB. The single bundle keeps the offline copy portable. An HTML parser verified one inline module, no external asset script and the new controls and materials.
 - `git diff --check` passed. Changes remain local to the project. The standalone Pokewalker.html is generated and ignored by Git.
 - The browser blocked local file access. Final WebGL appearance, real-device gesture feel and frame rate remain unverified. The two diagnostic sheets were temporary engineering checks and are not screenshots of the finished product.
+
+## 06 — Publishing and interaction performance
+
+GitHub HEAD was reachable at 0aeea5a. This checkout's Git index was read-only. After explicit approval, published the reviewed files to chrisorama11/pokewalker_demo on main from a separate local clone and verified milestone 8930ef3 on GitHub. The original desktop checkout retains the local edits.
+
+- Coalesced pointer movement to the latest position per animation frame and retained the last pending movement on release.
+- Tested the three button caps before raycasting the full model. A miss skips the full assembly. A rear view still blocks button presses.
+- Preserved vertical page scrolling over the embedded model, fixed horizontal trackpad direction when there is vertical drift, and skipped LCD frames while the display faces away.
+- Passed npm test, npm run offline and git diff --check. The automated input test batched 100 queued positions into one callback. This is not a measured browser frame rate.

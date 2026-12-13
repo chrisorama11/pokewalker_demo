@@ -1,3 +1,4 @@
+import {buttonAt,wheelDelta,latestMove} from './interaction.js'
 import {swipe} from './swipe.js'
 import {pose,stages} from './teardown.js'
 import {contactShadow} from './shadow.js'
@@ -92,13 +93,12 @@ export function mount(canvas,embed,setProgress,art){
  }
  function scrub(v){cancelAnimationFrame(frame);destination=undefined;progress(v)}
  function progress(v){p=T.MathUtils.clamp(v,0,1);setProgress(p);draw()}
- function zoom(z){cancelAnimationFrame(frame);scale=T.MathUtils.clamp(scale*z,.7,2.6);draw()}
+ function zoom(z){cancelAnimationFrame(frame);scale=T.MathUtils.clamp(scale*z,.7,2.6);draw(false)}
  const ray=new T.Raycaster()
  function hit(e){
   const r=canvas.getBoundingClientRect()
   ray.setFromCamera(new T.Vector2((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height),cam)
-  let o=ray.intersectObject(d.root)[0]?.object
-  return d.buttons.find(b=>o===b||o?.parent===b)
+  return buttonAt(d,ray)
  }
  function release(){if(pressed){pressed.position.z=6.37;pressed=null;draw()}}
  function key(b){
@@ -106,25 +106,7 @@ export function mount(canvas,embed,setProgress,art){
   canvas.dataset.lcd=d.press(b.userData.key).join('-');draw()
   clearTimeout(timer);timer=setTimeout(release,160)
  }
- const events={
-  wheel(e){
-   if(e.ctrlKey)return
-   if(embed&&canvas.dataset.viewer!=='true'&&Math.abs(e.deltaY)>=Math.abs(e.deltaX))return
-   let delta=(e.deltaY||e.deltaX)*(e.deltaMode?16:1)
-   if(embed&&((p===1&&delta>0)||(p===0&&delta<0)))return
-   e.preventDefault();embed?scrub(p+delta/1750):zoom(Math.exp(-delta*.001))
-  },
-  pointerdown(e){
-   if(!e.isPrimary)return
-   canvas.setPointerCapture(e.pointerId)
-   let b=!embed&&hit(e)
-   if(b){cancelAnimationFrame(frame);key(b);return}
-   cancelAnimationFrame(frame);destination=undefined
-   drag={id:e.pointerId,orbitX,orbitY,a:e.clientX,b:e.clientY,x,y,p}
-   if(embed&&e.pointerType==='touch')drag.swipe=swipe(p,canvas.dataset.viewer==='true')
-  },
-  pointermove(e){
-   if(!e.isPrimary)return
+ const moves=latestMove(e=>{
    if(!drag){if(!embed)canvas.style.cursor=hit(e)?'pointer':'grab';return}
    const dx=e.clientX-drag.a,dy=e.clientY-drag.b
    if(drag.id!==e.pointerId)return
@@ -134,9 +116,28 @@ export function mount(canvas,embed,setProgress,art){
    }
    else if(embed){orbitX=drag.orbitX-dy*.006;orbitY=drag.orbitY+dx*.006;draw()}
    else {x=drag.x-dy*.009;y=drag.y+dx*.009;draw()}
+ })
+ const events={
+  wheel(e){
+   const delta=wheelDelta(e,embed&&canvas.dataset.viewer!=='true')
+   if(!delta)return
+   if(embed&&((p===1&&delta>0)||(p===0&&delta<0)))return
+   e.preventDefault();embed?scrub(p+delta/1750):zoom(Math.exp(-delta*.001))
   },
+  pointerdown(e){
+   if(!e.isPrimary)return
+   moves.clear()
+   canvas.setPointerCapture(e.pointerId)
+   let b=!embed&&hit(e)
+   if(b){cancelAnimationFrame(frame);key(b);return}
+   cancelAnimationFrame(frame);destination=undefined
+   drag={id:e.pointerId,orbitX,orbitY,a:e.clientX,b:e.clientY,x,y,p}
+   if(embed&&e.pointerType==='touch')drag.swipe=swipe(p,canvas.dataset.viewer==='true')
+  },
+  pointermove(e){if(e.isPrimary)moves.push(e)},
   pointerup(e){
    if(drag?.id!==e.pointerId)return
+   moves.flush()
    const gesture=drag
    drag=null
    if(gesture.swipe){
@@ -146,10 +147,11 @@ export function mount(canvas,embed,setProgress,art){
   },
   pointercancel(e){
    if(drag?.id!==e.pointerId)return
+   moves.clear()
    if(drag.swipe&&p!==drag.p)scrub(drag.p)
    drag=null
   },
-  lostpointercapture(e){if(drag?.id===e.pointerId)drag=null},
+  lostpointercapture(e){if(drag?.id===e.pointerId){moves.clear();drag=null}},
   keydown(e){
    const i=['ArrowLeft','Enter','ArrowRight'].indexOf(e.key)
    if(i<0)return
@@ -161,10 +163,10 @@ export function mount(canvas,embed,setProgress,art){
  for(let k in events)canvas.addEventListener(k,events[k],{passive:false})
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const walk=art?.length===1536?setInterval(()=>{
-  if(!motion.matches&&!document.hidden&&p<.24&&d.tick())draw(false)
+  if(!motion.matches&&!document.hidden&&p<.13&&d.front.matrixWorld.elements[10]>0&&d.tick())draw(false)
  },400):null
  return {scrub,advance,zoom,flip,reset,dispose(){
-  cancelAnimationFrame(frame);clearInterval(walk);clearTimeout(timer);resize.disconnect()
+  moves.clear();cancelAnimationFrame(frame);clearInterval(walk);clearTimeout(timer);resize.disconnect()
   for(let k in events)canvas.removeEventListener(k,events[k])
   shadow.dispose();light.shadow.dispose()
   scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})

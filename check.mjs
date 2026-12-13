@@ -247,3 +247,36 @@ for(const aspect of [.46,1,2.24,4]){
  for(let j=200;j>=0;j--)assert.deepEqual(snapshot(j/200,aspect),forward[j])
 }
 console.log('1,608 deterministic pose samples across four aspect ratios passed')
+
+import {buttonAt,latestMove,wheelDelta} from './src/interaction.js'
+const results=[],pending=new Map()
+let nextId=0
+const moves=latestMove(v=>results.push(v),fn=>{pending.set(nextId,fn);return nextId++},id=>pending.delete(id))
+for(let i=0;i<100;i++)moves.push(i)
+assert.equal(pending.size,1)
+pending.get(0)()
+moves.push(100)
+moves.flush()
+moves.push(101)
+moves.clear()
+assert.deepEqual(results,[99,100])
+assert.equal(pending.size,0)
+assert.equal(wheelDelta({deltaX:2,deltaY:21},true),0)
+assert.equal(wheelDelta({deltaX:-35,deltaY:1},true),-35)
+assert.equal(wheelDelta({deltaX:0,deltaY:10,ctrlKey:true},false),0)
+assert.equal(wheelDelta({deltaX:0,deltaY:2,deltaMode:1},false),32)
+inspect(0)
+for(const y of [0,Math.PI]){
+ demo.root.rotation.set(0,y,0)
+ demo.root.updateMatrixWorld()
+ for(const button of demo.buttons){
+  const origin=button.getWorldPosition(new T.Vector3())
+  origin.z=100
+  const ray=new T.Raycaster(origin,new T.Vector3(0,0,-1))
+  assert.equal(buttonAt(demo,ray)?.userData.key,y===0?button.userData.key:undefined)
+ }
+}
+const miss=new T.Raycaster(new T.Vector3(0,0,100),new T.Vector3(0,0,-1))
+miss.intersectObject=()=>assert.fail('Unnecessary assembly raycast')
+assert.equal(buttonAt(demo,miss),undefined)
+console.log('Frame batching, wheel direction and front/rear button picking passed')
