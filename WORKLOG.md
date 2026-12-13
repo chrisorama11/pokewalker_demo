@@ -80,3 +80,9 @@ In Chrome the first pass revealed a white center plate inside a red rim. The ext
 Corrected faceplate coordinates and distinguished inner plastic from the painted shoulder by surface orientation in the shared casing code. Rebuilt the review only. Kept light wear and the flat cover, added an optional belt hook with estimated dimensions and removed the instruction line. Rotation now follows screen direction, scales with device size and has a short release glide unless reduced motion is requested. A press requires release on the same button without dragging.
 
 In Chrome, dragged from the centre button and confirmed the walk screen remained visible. A tap opened the menu. Checked the continuous red shoulder and black stripe at an angle matching the reported defect, inspected the clip gap from the side and toggled back to flat. Verified the dock with the clip at an emulated 390 × 844. No physical phone test. npm test, node design/check.mjs and node design/build.mjs passed. Picker redesign awaits feedback.
+
+## 11 — Pokédex wheel
+
+Built a simplified HeartGold/SoulSilver layout in the review with a separate confirmation step. Looked at Apple's picker guidance and the ncdai/react-wheel-picker demo as references. The custom wheel reuses seven slots, samples release velocity, limits overscroll and settles on an integer row. It supports dragging, wheel input, tapping adjacent rows and keyboard selection. Existing Pokéwalker bytes drive the preview and LCD. No additional artwork was bundled. Local imports in the review last for the current session.
+
+Chrome checks covered a flick from 155, keyboard navigation to 493, tapping a Ready row and sending Tiller to the LCD at 390 × 844, plus desktop scrolling, filters and numeric search. Fixed and retested stale wheel labels when filtering from 001 to 155. Physical iPhone feel remains unverified. npm test, node design/check.mjs and node design/build.mjs passed. The production entry point remains unchanged.

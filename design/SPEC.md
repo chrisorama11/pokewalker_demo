@@ -63,3 +63,9 @@ Open Review.html. First try one button, rotate and reverse the device, and choos
 Keep the light scratches and the default flat cover. Clip swaps to a rear view with a belt hook. No visible instruction line. A down-right drag should pull either visible face down and right. A drag starting on a button must leave the LCD unchanged. Check the red shoulder at a steep angle for a continuous finish and uninterrupted black stripe.
 
 The picker remains unchanged pending a choice between two [Nintendo DS layouts](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9dex#Nintendo_DS). HeartGold/SoulSilver puts the entry above a touch list. Black/White puts the preview to the left of a tall list. Keep number and name search in either version.
+
+## Third review
+
+A simplified HeartGold/SoulSilver picker pairs an LCD preview with a five-row wheel. Search by name or National number. All opens on the current Pokémon. Ready filters to usable files and original demo entries. Roll to preview, then choose Walk together to change the device. Closing cancels the preview. Descriptions remain a later experiment.
+
+Check a slow half-row drag, a quick flick, a tap on an adjacent row and a reversal during coast. Search for 155 from 001 and compare the wheel text with the preview. Check both ends, reduced motion and selection with Enter.

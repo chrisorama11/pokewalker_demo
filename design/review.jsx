@@ -1,3 +1,4 @@
+import {Wheel} from './Wheel.jsx'
 import React,{useState,useRef,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {studio} from './studio.js'
@@ -8,38 +9,57 @@ import {Mems} from '../src/Mems.jsx'
 import {Control} from '../src/Controls.jsx'
 import css from './review.css?inline'
 
-function Sprite({item}){
+const Sprite=React.memo(function Sprite({item}){
  return <svg aria-hidden="true" viewBox="0 0 64 48" shapeRendering="crispEdges">
   {paths(item.bytes).map((d,i)=><path key={i} d={d} fill={['#949880','#656852','#282a20'][i]}/>)}
  </svg>
-}
+})
 function Library({item,select,items,update}){
  const dialog=useRef(),file=useRef()
- const [q,query]=useState(''),[ready,only]=useState(true),[status,set]=useState('')
- const list=entries(items,q,ready).filter(row=>ready||q||row.number)
+ const [q,query]=useState(''),[ready,only]=useState(false),[status,set]=useState('')
+ const [index,change]=useState(0),[session,reset]=useState(0)
+ React.useLayoutEffect(()=>{if(session)dialog.current.querySelector(".wheel")?.focus({preventScroll:true})},[session])
+ const list=React.useMemo(()=>entries(items,q,ready).filter(row=>ready||row.number),[items,q,ready])
+ const start=q?0:Math.max(0,list.findIndex(s=>s.bytes===item.bytes))
+ const row=list[index]
  async function load(e){
   const files=Array.from(e.target.files);e.target.value=''
+  if(!files.length)return
   const batch=await addFiles(items,files,(i,n)=>set('Reading '+i+' of '+n))
   update(batch.items);query('');only(true)
-  set(batch.added+' added for this preview · '+batch.failed.length+' skipped')
+  set(batch.added+' added · '+batch.duplicate+' duplicates · '+batch.failed.length+' skipped')
  }
- function choose(row){select(row);dialog.current.close()}
+ function choose(s){
+  if(!s?.bytes)return
+  select(s);dialog.current.close()
+ }
+ function open(){
+  query('');only(!item.number);set('');reset(n=>n+1)
+  dialog.current.showModal()
+
+ }
  return <>
-  <button className="dex" aria-label="Open Pokédex" onClick={()=>dialog.current.showModal()} aria-haspopup="dialog"><Sprite item={item}/><b>{item.name}</b> <span>Pokédex ⌄</span></button>
-  <dialog ref={dialog} aria-label="Pokédex">
-   <header><h2>Pokédex</h2><button aria-label="Close" onClick={()=>dialog.current.close()}>×</button></header>
-   <input type="search" placeholder="Name or number" aria-label="Name or number" value={q} onChange={e=>{query(e.target.value);if(e.target.value)only(false)}}/>
-   <div className="switch"><button aria-pressed={ready} onClick={()=>only(true)}>Ready to walk</button><button aria-pressed={!ready} onClick={()=>only(false)}>All 493</button></div>
-   <div className="list" key={q+ready}>
-    {list.map(row=><button key={row.id||row.number} disabled={!row.bytes} aria-pressed={row.bytes===item.bytes} onClick={()=>choose(row)}>
-     <small>{row.number?'#'+row.number:'TEST'}</small>{row.bytes?<Sprite item={row}/>:<i/>}<b>{row.name}</b>
-     <span>{!row.bytes?'No artwork':row.bytes===item.bytes?'Selected':'Select'}</span>
-    </button>)}
-    {!list.length&&<p>No match. Try a name or three-digit number.</p>}
-   </div>
-   <p>Two original test companions join the supplied Cyndaquil. Other entries need matching artwork.</p>
-   <input hidden multiple ref={file} type="file" accept=".png,.apng,.bin" onChange={load}/>
-   <button className="import" onClick={()=>file.current.click()}>Add local sprites</button> <small role="status">{status}</small>
+  <button className="dex" aria-label="Open Pokédex" onClick={open} aria-haspopup="dialog"><Sprite item={item}/><b>{item.name}</b> <span>Pokédex ⌄</span></button>
+  <dialog ref={dialog} aria-label="Pokédex" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
+   <section className="catalog">
+    <header><h2>Pokédex</h2><button aria-label="Close" onClick={()=>dialog.current.close()}>×</button></header>
+    <div className="lcd">
+     {row?.bytes?<Sprite item={row}/>:<span className="missing">?</span>}
+     <div><small>{row?.number?'No. '+row.number:row?'EXTRA':'—'}</small><strong>{row?.name||'—'}</strong>
+     <span>{row?.bytes?row.bytes===item.bytes?'On Pokéwalker':'Ready to walk':row?'Sprite missing':''}</span></div>
+    </div>
+    <div className="filters">
+     <input type="search" placeholder="Name or №" aria-label="Name or number" value={q} onKeyDown={e=>{if(e.key==='Enter')choose(row);if(e.key==='ArrowDown'){e.preventDefault();dialog.current.querySelector('.wheel')?.focus()}}} onChange={e=>query(e.target.value)}/>
+     <button aria-pressed={!ready} onClick={()=>only(false)}>All</button><button aria-pressed={ready} onClick={()=>only(true)}>Ready</button>
+    </div>
+    <Wheel key={session} rows={list} start={start} change={change} confirm={choose}/>
+    <footer>
+     <input hidden multiple ref={file} type="file" accept=".png,.apng,.bin" onChange={load}/>
+     <button onClick={()=>file.current.click()}>Add sprites</button>
+     <button disabled={!row?.bytes} onClick={()=>choose(row)}>Walk together</button>
+    </footer>
+    {status&&<div role="status">{status}</div>}
+   </section>
   </dialog>
  </>
 }
