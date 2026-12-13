@@ -50,3 +50,11 @@ GitHub HEAD was reachable at 0aeea5a. This checkout's Git index was read-only. A
 - Tested the three button caps before raycasting the full model. A miss skips the full assembly. A rear view still blocks button presses.
 - Preserved vertical page scrolling over the embedded model, fixed horizontal trackpad direction when there is vertical drift, and skipped LCD frames while the display faces away.
 - Passed npm test, npm run offline and git diff --check. The automated input test batched 100 queued positions into one callback. This is not a measured browser frame rate.
+
+## 07 — Local companion picker
+
+Replaced the single-file control with a searchable native dialog. Select a thumbnail to change companions, add multiple files, drop a group of files, or select a folder. The picker recognizes numbers in Spr_4pw_ filenames and renders both phases using the same bitplanes as the device. Switching updates the existing LCD without remounting the renderer or losing zoom and rotation.
+
+The supplied Cyndaquil sprite is the only bundled entry. Earlier links referenced an external archive. No additional game artwork was fetched. Imported data stays in browser storage and the previous single-file selection migrates automatically. When storage fails, changes last for the current session. The collection uses a local file model inspired by the ryOS Finder documentation (https://os.ryo.lu/docs/finder).
+
+Tests passed for search, duplicate files, name collisions, local persistence, the old storage format, live swapping, dialog markup and a batch of 493 synthetic two-frame files. This batch tests data handling, not a roster of Pokémon.

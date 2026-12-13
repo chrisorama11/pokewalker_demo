@@ -1,30 +1,16 @@
-import {Control} from './Controls'
+import {Picker} from './Picker'
 import {Mems} from './Mems'
-import React,{useRef,useState,useEffect} from 'react'
+import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Pokewalker} from './Pokewalker'
-import {loadSprite} from './sprite'
+import {readCollection,saveCollection,starter} from './collection'
 function Preview(){
- const [art,select]=useState(()=>{
-  try{
-   const stored=localStorage.getItem('pw.cyndaquil.override')
-   if(stored&&[1024,2048].includes(stored.length))return Uint8Array.from(atob(stored),v=>v.charCodeAt(0))
-  }catch{}
- })
- const file=useRef()
- async function choose(e){
-  const source=e.target.files[0]
-  e.target.value=''
-  if(!source)return
-  try{
-   const bytes=await loadSprite(source)
-   select(bytes)
-   try{localStorage.setItem('pw.cyndaquil.override',btoa(String.fromCharCode(...bytes)))}catch{}
-  }catch(error){alert(error.message)}
- }
- function reset(){
-  select(undefined)
-  try{localStorage.removeItem('pw.cyndaquil.override')}catch{}
+ const [collection,setCollection]=useState(()=>readCollection())
+ const [temporary,warn]=useState(false)
+ const art=(collection.items.find(i=>i.id===collection.active)??starter).bytes
+ function change(next){
+  setCollection(next)
+  warn(!saveCollection(next))
  }
  const [hash,update]=useState(location.hash)
  useEffect(()=>{window.onhashchange=()=>update(location.hash)},[])
@@ -40,11 +26,9 @@ function Preview(){
  {article&&<header><h1>Inside the Pokéwalker</h1>
   <p>How does a pocket-sized pedometer sense a step? Follow the teardown to the tiny chip that measures motion, then try the sensor model below.</p>
  </header>}
- <Pokewalker key={mode} viewer={mode==="teardown"} embed={embed} art={art}>{!embed&&<>
- <input ref={file} type="file" hidden accept="image/png,image/apng,.bin" onChange={choose}/>
- <Control name="Change sprite" onClick={()=>file.current.click()}><span>Change sprite</span></Control>
- {art&&<Control name="Reset sprite" onClick={reset}/>}
- </>}</Pokewalker>
+ <Pokewalker key={mode} viewer={mode==="teardown"} embed={embed} art={art}>{!embed&&
+  <Picker collection={collection} change={change} temporary={temporary}/>
+ }</Pokewalker>
  {article&&<section><h2>Measuring motion</h2>
  <p>Inside the accelerometer, a suspended mass shifts slightly as the case accelerates. That changes the capacitance between the moving and fixed electrodes. Move the slider to see the effect along one axis.</p>
  <Mems/>

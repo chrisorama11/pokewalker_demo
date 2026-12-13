@@ -14,7 +14,8 @@ export function Pokewalker({embed=false,viewer=false,art=cyndaquil,children}){
   const close=e=>{if(e.key==='Escape')toggle(false)}
   window.addEventListener('keydown',close)
   return ()=>{app.current?.dispose();app.current=null;window.removeEventListener('keydown',close)}
- },[embed,art])
+ },[embed])
+ useEffect(()=>{app.current?.changeSprite(art)},[art])
  const nearest=stages.reduce((a,b)=>Math.abs(a[0]-p)<Math.abs(b[0]-p)?a:b)
  const index=stages.indexOf(nearest)
  const format=n=>String(n).padStart(2,'0')

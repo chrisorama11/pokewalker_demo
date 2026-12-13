@@ -280,3 +280,44 @@ const miss=new T.Raycaster(new T.Vector3(0,0,100),new T.Vector3(0,0,-1))
 miss.intersectObject=()=>assert.fail('Unnecessary assembly raycast')
 assert.equal(buttonAt(demo,miss),undefined)
 console.log('Frame batching, wheel direction and front/rear button picking passed')
+
+import {starter,paths,addFiles,filterItems,readCollection,saveCollection} from './src/collection.js'
+const file=(name,bytes)=>({name,size:bytes.length,arrayBuffer:async()=>bytes.slice().buffer})
+const batch=await addFiles([starter],[
+ file('Spr_4pw_155.png.bin',starter.bytes),
+ file('008-test.bin',packed),file('008-test.bin',pair),
+ file('invalid.bin',new Uint8Array(12)),file('notes.txt',packed)
+])
+assert.deepEqual([batch.added,batch.duplicate,batch.failed.length],[2,1,2])
+assert.equal(filterItems(batch.items,'#008').length,2)
+assert.equal(filterItems(batch.items,'TEST').length,2)
+assert.equal(filterItems(batch.items,'cynd')[0],starter)
+assert.equal(new Set(batch.items.map(i=>i.id)).size,3)
+assert.notDeepEqual(paths(starter.bytes,0),paths(starter.bytes,1))
+assert.equal(paths(packed)[2],'M0 0h1v1H0Z')
+const saved=new Map()
+const store={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)}
+saved.set('pw.cyndaquil.override',btoa(String.fromCharCode(...packed)))
+assert.deepEqual(readCollection(store).items[1].bytes,packed)
+const collection={items:batch.items,active:batch.last}
+assert(saveCollection(collection,store))
+assert.deepEqual(readCollection(store),collection)
+assert(!saved.has('pw.cyndaquil.override'))
+assert(!saveCollection(collection,{setItem(){throw Error('full')}}))
+const many=await addFiles([starter],Array.from({length:493},(_,n)=>{
+ const data=new Uint8Array(1536)
+ data[0]=n&255;data[1]=n>>8
+ return file('Spr_4pw_'+String(n+1).padStart(3,'0')+'.bin',data)
+}))
+assert.equal(many.added,493)
+assert(saveCollection({items:many.items,active:many.last},store))
+assert.equal(readCollection(store).items.length,494)
+assert.equal(readCollection(store).active,many.last)
+const rootBefore=demo.root
+demo.press(0)
+assert.deepEqual(demo.changeSprite(packed),[0,0])
+assert.equal(demo.root,rootBefore)
+assert.equal(demo.tick(),false)
+demo.changeSprite(starter.bytes)
+assert.equal(demo.tick(),true)
+console.log('Sprite thumbnails, batch import, migration, deduplication, 493 synthetic files and live swap passed')

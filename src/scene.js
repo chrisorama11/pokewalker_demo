@@ -162,10 +162,16 @@ export function mount(canvas,embed,setProgress,art){
  }
  for(let k in events)canvas.addEventListener(k,events[k],{passive:false})
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
- const walk=art?.length===1536?setInterval(()=>{
-  if(!motion.matches&&!document.hidden&&p<.13&&d.front.matrixWorld.elements[10]>0&&d.tick())draw(false)
- },400):null
- return {scrub,advance,zoom,flip,reset,dispose(){
+ function changeSprite(next){
+  if(next===art)return
+  art=next
+  canvas.dataset.lcd=d.changeSprite(next).join('-')
+  draw(false)
+ }
+ const walk=setInterval(()=>{
+  if(art?.length===1536&&!motion.matches&&!document.hidden&&p<.13&&d.front.matrixWorld.elements[10]>0&&d.tick())draw(false)
+ },400)
+ return {scrub,advance,zoom,flip,reset,changeSprite,dispose(){
   moves.clear();cancelAnimationFrame(frame);clearInterval(walk);clearTimeout(timer);resize.disconnect()
   for(let k in events)canvas.removeEventListener(k,events[k])
   shadow.dispose();light.shadow.dispose()

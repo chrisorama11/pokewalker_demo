@@ -21,11 +21,11 @@
 .pw-stage strong{font-size:15px;font-weight:500;letter-spacing:-.025em}
 .pw-stage span{font-variant-numeric:tabular-nums}
 .pw .bar{box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:5px;max-width:100%;background:#ffffffed;border:1px solid #26251c19;border-radius:17px;box-shadow:0 6px 20px #3732210a,0 1px 3px #3732210a}
-.pw .bar button{flex:none;background:none;display:flex;gap:8px;align-items:center;justify-content:center;border:0;color:inherit;border-radius:11px;font:inherit;min-width:42px;height:42px;padding:0 10px;cursor:pointer;touch-action:manipulation}
-.pw .bar button:disabled{opacity:.3;cursor:default}
+.pw .bar>button{flex:none;background:none;display:flex;gap:8px;align-items:center;justify-content:center;border:0;color:inherit;border-radius:11px;font:inherit;min-width:42px;height:42px;padding:0 10px;cursor:pointer;touch-action:manipulation}
+.pw .bar>button:disabled{opacity:.3;cursor:default}
 .pw-divider{height:19px;width:1px;background:#e1e0db;margin:0 4px}
-@media(hover:hover){.pw .bar button:enabled:hover{background:#f0efeb}}
-.pw .bar button:enabled:active{background:#e9e8e3}
+@media(hover:hover){.pw .bar>button:enabled:hover{background:#f0efeb}}
+.pw .bar>button:enabled:active{background:#e9e8e3}
 .pw :focus-visible,.pw-nav a:focus-visible{outline:2px solid #bd342b;outline-offset:1px}
 .pw canvas:focus-visible{outline-offset:-3px}
 .pw.inline .bar{width:min(520px,100%)}
@@ -50,7 +50,7 @@ body:has(.pw.full){overflow:hidden}
  .pw-title{font-size:17px}.pw-title small{display:none}.pw-nav div{font-size:13px}.pw-nav{height:62px}
  .pw{--head:60px;--bottom:max(18px,env(safe-area-inset-bottom))}
  .pw-stage strong{font-size:14px}.pw-stage span{font-size:10px}.pw-hint{font-size:12px}
- .pw .bar button span{display:none}.pw-divider{margin:0 2px}.pw-track{margin:0 7px}
+ .pw .bar>button span{display:none}.pw-divider{margin:0 2px}.pw-track{margin:0 7px}
  .article{padding:94px 14px 36px}
 }
 @media(max-height:520px){
@@ -65,7 +65,7 @@ body:has(.pw.full){overflow:hidden}
 .pw-mems button{font:inherit;font-size:13px;background:none;border:none;text-decoration:underline;text-underline-offset:3px;color:#605f59;cursor:pointer;padding:14px 12px 6px}
 .pw-controls{grid-template-columns:minmax(0,1fr)}
 @media(max-width:360px){
- .pw .bar button{padding:0 7px;min-width:38px}
+ .pw .bar>button{padding:0 7px;min-width:38px}
  .pw-nav div{gap:10px;font-size:12px}
  .pw-stage{gap:6px}.pw-stage strong{font-size:13px}
  .pw-hint{font-size:11px}

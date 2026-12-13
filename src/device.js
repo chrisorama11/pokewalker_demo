@@ -50,7 +50,8 @@ export function assembly(art){
   }
   o.name=n
  }
- const lcd=previewLCD(art),canvas=document.createElement('canvas')
+ let lcd=previewLCD(art)
+ const canvas=document.createElement('canvas')
  canvas.width=832;canvas.height=576
  const ctx=canvas.getContext('2d'),tex=new T.CanvasTexture(canvas)
  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
@@ -77,5 +78,5 @@ export function assembly(art){
  const links=hardware({front,rear,lid,bolts,board,keypad,cell,mat,box,mesh,steel,gold,pcb,retainers,dark,white,shell,ceramic})
  disc(board,white,-6.45,15,-1.56,.135).rotation.y=Math.PI
  const housing=cutaway([rear,...root.children.filter(o=>o.name==='Piezo lead')])
- return {disposeHiddenDisplay(){if(screen.material===blank){tex.dispose();active.dispose()}else blank.dispose()},housing,links,retainers,keypad,lid,bolts,power(on){screen.material=on?active:blank},root,front,rear,board,cell,buttons,tick(){if(!lcd.advance())return false;update();return true},press(k){lcd.press(k);return update()}}
+ return {changeSprite(next){lcd=previewLCD(next);return update()},disposeHiddenDisplay(){if(screen.material===blank){tex.dispose();active.dispose()}else blank.dispose()},housing,links,retainers,keypad,lid,bolts,power(on){screen.material=on?active:blank},root,front,rear,board,cell,buttons,tick(){if(!lcd.advance())return false;update();return true},press(k){lcd.press(k);return update()}}
 }

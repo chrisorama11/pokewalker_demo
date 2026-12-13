@@ -5,6 +5,7 @@ import {createElement as h} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {mkdtemp,rm} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
+import {starter} from './src/collection.js'
 import {stages} from './src/teardown.js'
 
 const outDir=await mkdtemp('node_modules/.pw-check-')
@@ -12,7 +13,7 @@ try{
  await build({
   logLevel:'error',
   build:{ssr:true,outDir,rollupOptions:{
-   input:{device:'src/Pokewalker.jsx',mems:'src/Mems.jsx'},
+   input:{picker:'src/Picker.jsx',device:'src/Pokewalker.jsx',mems:'src/Mems.jsx'},
    output:{entryFileNames:'[name].mjs'}
   }}
  })
@@ -29,9 +30,12 @@ try{
    assert.equal(html.match(/<i [^>]*data-active=/g)?.length,stages.length)
   }
  }
+ const {Picker}=await import(pathToFileURL(outDir+'/picker.mjs'))
+ const picker=renderToStaticMarkup(h(Picker,{collection:{items:[starter],active:'starter'}}))
+ for(const text of ['Choose Pokémon','Cyndaquil','webkitdirectory','Add files','Add folder','Search by name or number','<dialog','sprite-thumb'])assert(picker.includes(text),text)
  const mems=renderToStaticMarkup(h(Mems))
  assert(mems.includes('Return to rest')&&mems.includes('0.00 g'))
- console.log('Device, standalone teardown, embed and MEMS markup passed')
+ console.log('Device, standalone teardown, embed, picker and MEMS markup passed')
 }finally{
  await rm(outDir,{recursive:true,force:true})
 }
