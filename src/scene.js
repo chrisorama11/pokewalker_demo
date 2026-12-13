@@ -1,6 +1,6 @@
 import {buttonAt,wheelDelta,latestMove} from './interaction.js'
 import {swipe} from './swipe.js'
-import {pose,stages} from './teardown.js'
+import {pose,stages,fromDial,toDial} from './teardown.js'
 import {contactShadow} from './shadow.js'
 import * as T from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -122,7 +122,7 @@ export function mount(canvas,embed,setProgress,art){
    const delta=wheelDelta(e,embed&&canvas.dataset.viewer!=='true')
    if(!delta)return
    if(embed&&((p===1&&delta>0)||(p===0&&delta<0)))return
-   e.preventDefault();embed?scrub(p+delta/1750):zoom(Math.exp(-delta*.001))
+   e.preventDefault();embed?scrub(fromDial(toDial(p)+delta/170)):zoom(Math.exp(-delta*.001))
   },
   pointerdown(e){
    if(!e.isPrimary)return

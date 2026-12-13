@@ -154,6 +154,21 @@ export function populate({board,box,mesh,mat,steel,gold,dark,ceramic,outline,cyl
   mark.rotation.y=Math.PI
   if(vertical)mark.rotateZ(Math.PI/2)
  }
+ // Schematic optical windows face the top of the case. Package markings
+ // and contact geometry illustrate function rather than a measured pinout.
+ const ir=board.getObjectByName('IR')
+ ir.material=mat(0x251924,.29)
+ const lens=mat(0x461525,.12,.18)
+ for(const sign of [-1,1]){
+  const optic=mesh(ir,new T.SphereGeometry(.78,32,16),lens,sign*1.83,1.46,0)
+  optic.scale.y=.78
+  optic.name=sign===1?'IR receiver':'IR emitter'
+  box(ir,dark,sign*1.83,1.51,0,2.08,.08,1.87,.035)
+ }
+ for(let i=0;i<8;i++)box(ir,steel,(i-3.5)*.8,-1.72,.85,.38,.62,.26,.06)
+ const quartz=board.getObjectByName('Quartz')
+ box(quartz,mat(0xaaa99e,.3,.78),0,0,-.52,2.88,5.08,.19,.09)
+ cylinder(board,mat(0x4b4b49,.7),-14.12,6.11,-1.657,.23,.028)
  for(const [i,[x,y,horizontal]] of passives.entries()){
   const body=box(board,i%4?ceramic:dark,x,y,-.88,.7,1.4,.48)
   if(horizontal)body.rotation.z=Math.PI/2

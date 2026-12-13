@@ -70,3 +70,17 @@ body:has(.pw.full){overflow:hidden}
  .pw-stage{gap:6px}.pw-stage strong{font-size:13px}
  .pw-hint{font-size:11px}
 }
+.pw-stage{display:grid;grid-template-columns:auto auto;row-gap:5px;justify-items:center;align-items:baseline}
+.pw-stage span{justify-self:end}
+.pw-stage strong{justify-self:start}
+.pw-caption{grid-column:1/-1;text-align:center;color:#66655e;line-height:1.35;min-height:18px;text-wrap:balance}
+.pw.inline{--foot:calc(125px + var(--bottom))}
+@media(max-width:480px){
+ .pw-caption{font-size:12px;max-width:310px;min-height:33px}
+ .pw.inline{--foot:calc(137px + var(--bottom))}
+ .pw.inline .pw-controls{gap:10px}
+}
+@media(max-height:520px){
+ .pw-caption{display:none}
+ .pw.inline{--foot:calc(83px + var(--bottom))}
+}

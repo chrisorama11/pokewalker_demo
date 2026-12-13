@@ -58,3 +58,11 @@ Replaced the single-file control with a searchable native dialog. Select a thumb
 The supplied Cyndaquil sprite is the only bundled entry. Earlier links referenced an external archive. No additional game artwork was fetched. Imported data stays in browser storage and the previous single-file selection migrates automatically. When storage fails, changes last for the current session. The collection uses a local file model inspired by the ryOS Finder documentation (https://os.ryo.lu/docs/finder).
 
 Tests passed for search, duplicate files, name collisions, local persistence, the old storage format, live swapping, dialog markup and a batch of 493 synthetic two-frame files. This batch tests data handling, not a roster of Pokémon.
+
+## 08 — Chip inspection
+
+Published picker milestone 3a46535 after explicit approval. Added a 14-stop inspection sequence. The last four stops show the processor, nonvolatile memory, infrared transceiver and accelerometer. The camera pans between actual package centers and tilts to expose the infrared windows. Each stop has a brief caption. The slider and wheel now give each part the same travel, while preserving the timing of the mechanical disassembly.
+
+Component identification follows [Dmitry Grinberg’s Pokéwalker hardware investigation](https://dmitry.gr/?proj=28.+pokewalker&r=05.Projects). The package shapes, routing, printed details, optical windows and pin geometry are illustrative. The Steam Deck reference site was inaccessible during this pass. The ryOS Finder documentation informed the local collection interaction.
+
+Reviewed two geometry sheets for the new sequence and verified the package center ray, pivot and bounds across four aspect ratios. The full test suite, production and offline builds passed. The browser preview restriction remains, so these checks do not establish final WebGL lighting or physical phone performance. The picker’s two thumbnail frames use offset timing, with motion disabled when requested by the viewer.

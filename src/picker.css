@@ -5,7 +5,7 @@
 .sprite-thumb g+g{display:none}
 @media(prefers-reduced-motion:no-preference){
  .pw-grid button:is(:hover,:focus-visible,[aria-pressed=true]) .sprite-thumb g:not(:only-child),.pw-choose:hover g:not(:only-child){display:block;animation:pw-stride .8s steps(1) infinite}
- .pw-grid button:is(:hover,:focus-visible,[aria-pressed=true]) .sprite-thumb g+g,.pw-choose:hover g+g{animation-delay:-.4s}
+ .pw-grid button:is(:hover,:focus-visible,[aria-pressed=true]) .sprite-thumb g+g:not(:only-child),.pw-choose:hover g+g:not(:only-child){animation-delay:-.4s}
  @keyframes pw-stride{50%{opacity:0}}
 }
 body:has(.pw-picker[open]){overflow:hidden}

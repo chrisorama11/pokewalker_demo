@@ -1,4 +1,4 @@
-import {stages} from './teardown.js'
+import {stages,fromDial,toDial,lastStop} from './teardown.js'
 import {cyndaquil} from './cyndaquil.js'
 import React,{useRef,useState,useEffect} from 'react'
 import {mount} from './scene'
@@ -16,8 +16,7 @@ export function Pokewalker({embed=false,viewer=false,art=cyndaquil,children}){
   return ()=>{app.current?.dispose();app.current=null;window.removeEventListener('keydown',close)}
  },[embed])
  useEffect(()=>{app.current?.changeSprite(art)},[art])
- const nearest=stages.reduce((a,b)=>Math.abs(a[0]-p)<Math.abs(b[0]-p)?a:b)
- const index=stages.indexOf(nearest)
+ const dial=toDial(p),index=Math.round(dial),nearest=stages[index]
  const format=n=>String(n).padStart(2,'0')
  return <figure className={'pw '+(embed?'inline ':'')+(full?'full':'')} data-viewer={viewer||full}>
   <style>{css}</style>
@@ -28,12 +27,16 @@ export function Pokewalker({embed=false,viewer=false,art=cyndaquil,children}){
     {embed?<div className="pw-stage" aria-live="polite">
      <span>{format(index+1)} / {format(stages.length)}</span>
      <strong>{nearest[1]}</strong>
+     <div className="pw-caption">{nearest[2]}</div>
     </div>:<div className="pw-hint">Drag to rotate <i/> Press the buttons to explore</div>}
     <div className="bar">
      {embed?<><Control name="Previous part" disabled={p===0} onClick={()=>app.current.advance(-1)}/>
-      <div className="pw-track" style={{'--value':p*100+'%'}}>
-       {stages.map(([v])=><i key={v} style={{left:v*100+'%'}} data-active={p>=v}/>)}
-       <input type="range" aria-valuetext={nearest[1]} min="0" max="1000" value={Math.round(p*1000)} aria-label="Teardown" onChange={e=>app.current.scrub(e.target.value/1000)}/>
+      <div className="pw-track" style={{'--value':dial/lastStop*100+'%'}}>
+       {stages.map(([v],i)=><i key={v} style={{left:i/lastStop*100+'%'}} data-active={p>=v}/>)}
+       <input type="range" aria-valuetext={nearest[1]} min="0" max={100*lastStop} value={Math.round(dial*100)} aria-label="Teardown" onKeyDown={e=>{
+        const direction={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key]
+        if(direction){e.preventDefault();app.current.advance(direction)}
+       }} onChange={e=>app.current.scrub(fromDial(e.target.value/100))}/>
       </div>
       <Control name="Next part" disabled={p===1} onClick={()=>app.current.advance(1)}/>
       <span className="pw-divider"/>

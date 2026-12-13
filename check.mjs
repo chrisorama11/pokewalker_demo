@@ -321,3 +321,27 @@ assert.equal(demo.tick(),false)
 demo.changeSprite(starter.bytes)
 assert.equal(demo.tick(),true)
 console.log('Sprite thumbnails, batch import, migration, deduplication, 493 synthetic files and live swap passed')
+
+import {toDial,fromDial,lastStop} from './src/teardown.js'
+for(let n=0;n<=lastStop*100;n++){
+ const dial=n/100
+ assert(Math.abs(toDial(fromDial(dial))-dial)<1e-10)
+}
+for(const [i,[p,label,caption,chip]] of stages.entries()){
+ assert.equal(fromDial(i),p)
+ assert(caption.length>0)
+ if(!chip)continue
+ for(const aspect of [.46,1,2.24,4]){
+  const {first,size}=inspect(p,aspect)
+  assert.equal(first()?.name,chip,label)
+  const o=demo.board.getObjectByName(chip)
+  const surface=o.localToWorld(new T.Vector3(0,0,-o.geometry.parameters.depth/2))
+  assert(surface.length()<1e-6,label)
+  const bounds=new T.Box3().setFromObject(o,true)
+  for(const v of [bounds.min,bounds.max]){
+   assert(Math.abs(v.x)<size*Math.max(1,aspect)/2,label)
+   assert(Math.abs(v.y)<size*Math.max(1,1/aspect)/2,label)
+  }
+ }
+}
+console.log('Even slider spacing and four PCB close-ups passed')
