@@ -5,16 +5,19 @@ import {mount} from './scene'
 import {Control} from './Controls'
 import css from './style.css?inline'
 
-export function Pokewalker({embed=false,viewer=false,art=cyndaquil,children}){
+export function Pokewalker({embed=false,viewer=false,initialStage=0,art=cyndaquil,children}){
  const canvas=useRef(),app=useRef(),[p,set]=useState(0),[full,toggle]=useState(false),[error,fail]=useState(false)
  useEffect(()=>{
   fail(false)
   set(0)
-  try{app.current=mount(canvas.current,embed,set,art)}catch(e){console.error(e);fail(true)}
+  try{
+   app.current=mount(canvas.current,embed,set,art)
+   if(embed&&initialStage)app.current.scrub(fromDial(initialStage))
+  }catch(e){console.error(e);fail(true)}
   const close=e=>{if(e.key==='Escape')toggle(false)}
   window.addEventListener('keydown',close)
   return ()=>{app.current?.dispose();app.current=null;window.removeEventListener('keydown',close)}
- },[embed])
+ },[embed,initialStage])
  useEffect(()=>{app.current?.changeSprite(art)},[art])
  const dial=toDial(p),index=Math.round(dial),nearest=stages[index]
  const format=n=>String(n).padStart(2,'0')

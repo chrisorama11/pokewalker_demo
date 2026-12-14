@@ -1,3 +1,4 @@
+import {batteryPrint,contacts} from './contacts.js'
 import * as T from 'three'
 
 // Board coordinates in mm, viewed through the display. Placement is estimated
@@ -6,12 +7,12 @@ export const fasteners=[[-12,16],[12,16],[0,-19.3]]
 export const keys=[[-10.8,-13.05,2.72],[0,-14.6,3.48],[10.8,-13.05,2.72]]
 const markings={CPU:'H8/38606',EEPROM:'M95512',BMA150:'BMA150',Quartz:'',IR:''}
 const passives=[
- [-16.9,-4],[-15.4,-4],[-13.9,-4],[-12.4,-4],[-15,-7,1],
+ [-16.9,-4],[-15.45,-5.65],[-12.45,-4.15],[-15,-7.25,1],
  [-10.6,-1,1],[-10.6,-2.4,1],[-8.3,-1],[-7,-1],
- [-6.8,5.2],[-6.8,7.4],[-5.5,7.4],[-5.5,9.6],[-4.1,9.6],
+ [-6.8,7.4],[-5.5,7.4],[-5.5,9.6],[-4.1,9.6],
  [-6.3,11.4,1],[-4.3,11.4,1],[-2.8,14],[-1.4,14],
  [-5.5,16.6,1],[-3.2,16.6,1],[1.2,16],[2.5,16],[3.8,16],
- [9,14,1],[9,12.6,1],[10.7,-13],[12.1,-13]
+ [10,14,1],[10,12.6,1],[10.7,-13],[12.1,-13]
 ]
 function surface(width,height,res){
  const canvas=document.createElement('canvas')
@@ -31,7 +32,7 @@ function print(c,x,y,size,str,back=false){
 }
 function artwork(back,chips){
  const {c,map}=surface(48,48,40)
- c.fillStyle=back?'#116440':'#147048';c.fillRect(-24,-24,48,48)
+ c.fillStyle=back?'#14754d':'#147048';c.fillRect(-24,-24,48,48)
  function dot(x,y,r,color){
   c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
  }
@@ -66,14 +67,13 @@ function artwork(back,chips){
    route([[-10-i*.48,-4],[-10-i*.48,y+4],[-6-i*.48,y],[6+i*.48,y],[10+i*.48,y+4]])
    via(10+i*.48,y+4)
   }
-  dot(4.6,-2.1,10.35,'#182121')
+  batteryPrint(c)
   for(const [,x,y,w,h] of chips){
    c.strokeStyle=silk;c.lineWidth=.095;c.strokeRect(x-w/2-.27,y-h/2-.27,w+.54,h+.54)
    c.fillStyle='#0c372aa8';c.fillRect(x-w/2-.12,y-h/2-.27,w+.4,h+.38)
   }
   for(const [x,y,str] of [[-12,.38,'U1'],[-5.4,12,'U3'],[-9,9.7,'U2'],[-15,12,'X1'],[5,18,'IR']])print(c,x,y,.66,str,true)
-  print(c,3,-15.3,1.05,'NTR-032',true)
-  print(c,3,-16.7,.64,'SIDE B',true)
+
   for(const [x,y] of passives){
    c.fillStyle='#103927';c.fillRect(x-.52,y-.92,1.1,1.8)
   }
@@ -117,7 +117,7 @@ function artwork(back,chips){
   for(const [x,y,label] of [[-14.5,-10,'L'],[0,-10,'OK'],[14.5,-10,'R']])print(c,x,y,.85,label)
  }
  for(const [x,y] of fasteners)dot(x,y,1.43,'#ccb370')
- for(const [x,y] of [[-17,7],[-15,-9],[-12,-16],[5,-17],[13,9],[5,15],[-7,18]]){
+ for(const [x,y] of [[-17,7],[-15,-9],[5,-17],[13,9],[5,15],[-7,18]]){
   for(let i=0;i<5;i++)via(x+i*.74,y)
  }
  return map
@@ -178,7 +178,8 @@ export function populate({board,box,mesh,mat,steel,gold,dark,ceramic,outline,cyl
   box(board,steel,-5.4+sign*1.5,13.1+j*.6,-.81,.41,.29,.32)
   box(board,steel,-9+sign*1.16,12+j*1.3,-.81,.58,.45,.32)
  }
- for(const [x,y] of [[-16,1],[-16,2.85],[-16,4.7],[-16,6.55],[-16,9],[-16,8],[-7,-14],[8,-14],[11,10]]){
+ contacts({board,mesh,mat,box,cylinder})
+ for(const [x,y] of [[-16,9],[-16,8]]){
   cylinder(board,gold,x,y,-.65,y>=8?.44:.66,.09)
  }
  for(const x of [-16,16])for(let i=0;i<7;i++)cylinder(board,gold,x,-6+i*2,.55,.55,.08)

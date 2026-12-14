@@ -28,7 +28,7 @@ export function hardware({front,rear,lid,bolts,board,keypad,cell,mat,box,mesh,st
  const vent=[[ -7,11, .47 ]]
  for(let i=0;i<8;i++)vent.push([-7+2*Math.cos(i*tau/8),11+2*Math.sin(i*tau/8),.45])
  const well=()=>circle(4.6,-2.1,10.45)
- plate(rear,black,circle(0,0,19.04),-6.6,1.35,[well(),...vent.map(v=>circle(...v))])
+ plate(rear,black,circle(0,0,19.04),-6.6,1.35,[circle(4.6,-2.1,11.32),...vent.map(v=>circle(...v))])
  plate(rear,rubber,circle(4.6,-2.1,11.3),-6.72,4.6,[well()])
  for(const [x,y] of mounts){
   plate(rear,black,circle(x,y,1.92),-5.85,5.8,[circle(x,y,.72)])
@@ -87,17 +87,6 @@ export function hardware({front,rear,lid,bolts,board,keypad,cell,mat,box,mesh,st
  box(board,white,0,1,.99,10,2.5,.94)
  const latch=box(board,black,0,1.6,1.5,9,.9,.16)
  for(let i=-8;i<=8;i++)box(board,gold,i*.48,.55,1.48,.21,1,.1)
- // A thin dark insulation layer, two formed springs and a retaining tab.
- cylinder(board,mat(0x202321,.72),4.6,-2.1,-.64,10.19,.06)
- for(const x of [2.25,6.95]){
-  box(board,steel,x,.2,-1.55,1.68,9,.33).rotation.x=-.13
-  cylinder(board,steel,x,4,-2.09,.84,.24)
-  box(board,ink,x,.3,-1.74,.52,4.45,.032,.016).rotation.x=-.13
-  cylinder(board,ink,x,-4,-1.21,.4,.1)
- }
- box(board,steel,4.6,-4,-1,6.4,2,.36)
- box(board,steel,4.6,8,-1.43,4,.55,1.5)
- for(const x of [3.25,5.95])box(board,steel,x,7.87,-3.14,1.24,.24,2.32,.11).rotation.x=-.11
  // Flexible connections. Regenerate only while their endpoints are moving.
  let last=''
  const ribbon=mesh(front.parent,new T.BufferGeometry(),mat(0xa65b1c,.38,.32))

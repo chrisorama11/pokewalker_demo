@@ -345,3 +345,18 @@ for(const [i,[p,label,caption,chip]] of stages.entries()){
  }
 }
 console.log('Even slider spacing and four PCB close-ups passed')
+
+import {testPads} from './src/contacts.js'
+const fork=demo.board.getObjectByName('Fork contact')
+fork.geometry.computeBoundingBox()
+assert(Math.abs(fork.geometry.boundingBox.min.z-(-3.82+3.2/2))<.001)
+for(const p of [.31,.88]){
+ const {first}=inspect(p)
+ for(const x of [1.57,6.75])assert.equal(first(-x,1),fork)
+ assert.equal(first(-4.16,1).name,'Side B','fork slot must stay open')
+ if(p===.88){
+  assert.equal(testPads.length,17)
+  for(const [x,y] of testPads)assert.equal(first(-x,y).name,'Test pad','blocked pad at '+[x,y])
+ }
+}
+console.log('Fork height, battery well, open slot and 17 exposed test pads passed')

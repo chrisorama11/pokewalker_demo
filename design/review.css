@@ -96,3 +96,7 @@ dialog{color:#302f2c;width:min(370px,94vw);max-width:none;max-height:96dvh;paddi
  .lcd{display:none}.catalog header button{height:36px}.filters,.catalog footer{padding-block:6px}
  .wheel,.empty{height:150px}
 }
+.views{display:flex;gap:clamp(12px,3vw,28px)}
+.views a:hover{text-decoration:underline;text-underline-offset:4px}
+nav+.pw.inline[data-viewer=true]{margin-top:-74px;height:100dvh}
+@media(max-height:470px){nav+.pw.inline[data-viewer=true]{margin-top:-46px}}

@@ -1,3 +1,4 @@
+import {Pokewalker} from '../src/Pokewalker.jsx'
 import {Wheel} from './Wheel.jsx'
 import React,{useState,useRef,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -108,16 +109,20 @@ function Story({item}){
 }
 function Review(){
  const [items,update]=useState(()=>[...readCollection().items,...companions.slice(1)])
- const [story,page]=useState(location.hash==='#article'),[item,select]=useState(companions[0])
+ const [routeName,page]=useState(location.hash||document.body.dataset.start||''),[item,select]=useState(companions[0])
+ const teardown=['#teardown','#pcb'].includes(routeName)
  const api=useRef(),[clip,setClip]=useState(false)
  useEffect(()=>{
-  function route(){page(location.hash==='#article');window.scrollTo(0,0);setClip(false)}
+  function route(){page(location.hash||document.body.dataset.start||'');window.scrollTo(0,0);if(location.hash==='#article'||location.hash==='#teardown')setClip(false)}
   window.addEventListener('hashchange',route)
   return ()=>window.removeEventListener('hashchange',route)
  },[])
  return <><style>{css}</style><nav><a href="#device"><b>Pokéwalker</b> <small>NTR-032</small></a>
- <a href={story?'#device':'#article'}>{story?'← Device':'How it counts steps →'}</a></nav>
- {story?<Story item={item}/>:<main>
+ <div className="views">
+  <a href={teardown?'#device':'#teardown'}>{teardown?'← Device':'Teardown'}</a>
+  <a href={routeName==='#article'?'#device':'#article'}>{routeName==='#article'?'← Device':'Step counter'}</a>
+ </div></nav>
+ {teardown?<Pokewalker viewer embed initialStage={routeName==='#pcb'?9:0} art={item.bytes}/>:routeName==='#article'?<Story item={item}/>:<main>
   <Model api={api} item={item}/>
   <div className="dock">
    <div className="tools"><Library item={item} select={select} items={items} update={update}/>
