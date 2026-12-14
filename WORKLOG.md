@@ -92,3 +92,11 @@ Chrome checks covered a flick from 155, keyboard navigation to 493, tapping a Re
 Compared the supplied rear PCB photograph with [Dmitry Grinberg’s hardware notes](https://dmitry.gr/?proj=28.+pokewalker&r=05.Projects). Kept the existing CPU, EEPROM and accelerometer identifications. Registered the photo with infrared at the top. Modelled the stamped fork, solder joints, rim terminal, angular coating, 17 exposed pads and a spotted square. Corrected overlapping surfaces at the rear well. Pad positions, board legends, colours, routing and contact geometry remain visual approximations. Probe functions are unassigned.
 
 Open Teardown from the review or regenerate design/Board.html with node design/build.mjs to start directly at stage 10 of 14. Verified in desktop Chrome and at 390 × 844. The first visual pass caught covered pads and a flickering ring in the well. Rechecked both after correction, then flattened an unintended crease on the spring. Added geometry checks for the spring height, slot and exposed pad centres. npm test and node design/check.mjs passed. No reference photograph is distributed with the source.
+
+## 13 — Supplied Pokéwalker collection
+
+Run `node design/pack.mjs "/path/to/Pokewalker-Sprites"` with Python 3 and Pillow installed, then `node design/build.mjs`. The generated roster contains the supplied artwork and stays local. The review and board HTML files embed the roster for offline use. Without a generated roster the review falls back to the starter and two demo entries.
+
+Mapped 664 APNG files to 493 National numbers. Kept all 93 sex pairs and 13 sets of alternate forms under their own species. Separate numbers 029 and 032 remain distinct. The unqualified 201, 412 and 413 files have blank second frames, so their first frames are held. Named forms take precedence over unqualified Base variants. Preserved separate choices where the imagery is identical.
+
+Verified the packed starter against the original Cyndaquil, every sprite ID and both LCD frames per file with node design/check.mjs. npm test passed. Checked male and female Pikachu, transfer to the device, reopening on the same variant and Rotom Wash in Chrome at 390 × 844.

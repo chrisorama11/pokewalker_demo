@@ -2,7 +2,8 @@ import React,{useLayoutEffect,useRef} from 'react'
 import {clamp,stretch,landing,ease} from './wheel.js'
 
 export function Wheel({rows,start,change,confirm}){
- const ref=useRef()
+ const ref=useRef(),onConfirm=useRef(confirm)
+ useLayoutEffect(()=>{onConfirm.current=confirm},[confirm])
  const last=rows.length-1
  useLayoutEffect(()=>{
   const el=ref.current
@@ -98,7 +99,7 @@ export function Wheel({rows,start,change,confirm}){
   function key(e){
    if(drag)return
    const delta={ArrowDown:1,ArrowUp:-1,PageDown:5,PageUp:-5}[e.key]
-   if(e.key==='Enter'){stop();paint(active);confirm(rows[active]);return}
+   if(e.key==='Enter'){stop();paint(active);onConfirm.current();return}
    if(!delta&&e.key!=='Home'&&e.key!=='End')return
    e.preventDefault()
    if(delta)settle(Math.round(goal)+delta,145)

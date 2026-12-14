@@ -7,13 +7,33 @@ Turtwig Grotle Torterra Chimchar Monferno Infernape Piplup Prinplup Empoleon Sta
 `.trim().split(/\s+/).map(s=>s.replace('_',' '))
 export const dex=names.map((name,i)=>({name,number:String(i+1).padStart(3,'0')}))
 const clean=s=>s.toLowerCase().replace(/[^a-z0-9♀♂]/g,'')
+const labels={_m:'Male',_f:'Female',EX:'!',QU:'?','-Spiky':'Spiky-eared'}
+export function decodePack(data){
+ return data.map(([stem,encoded])=>{
+  const number=stem.slice(0,3),species=dex[Number(number)-1]
+  const suffix=stem.slice(3)
+  if(!species||species.number!==number||encoded.length!==2048)throw Error('Invalid sprite '+stem)
+  return {...species,id:'pw:'+stem,variant:labels[suffix]??suffix.replace(/^-/,''),
+   bytes:Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))}
+ })
+}
+const priority=['Male','Female','Normal','A','Plant','Overcast','West','Altered','Land']
+function rank(s){
+ const i=priority.indexOf(s.variant)
+ return i>=0?i:!s.variant?12:/^[!?]$/.test(s.variant)?11:10
+}
 export function entries(items,term='',ready=false){
- const roster=dex.map(s=>({...s}))
+ const roster=dex.map(s=>({...s,variants:[]}))
  const extras=[]
  for(const item of items){
   const slot=roster[Number(item.number)-1]??roster.find(s=>clean(s.name)===clean(item.name))
-  if(slot&&!slot.bytes)Object.assign(slot,{bytes:item.bytes,id:item.id})
-  else extras.push(item)
+  if(!slot){extras.push(item);continue}
+  const variant=item.variant??(labels['_'+item.name.toLowerCase()]||item.name)
+  slot.variants.push({...item,name:slot.name,number:slot.number,variant})
+ }
+ for(const row of roster){
+  row.variants.sort((a,b)=>rank(a)-rank(b))
+  if(row.variants.length)Object.assign(row,row.variants[0])
  }
  const q=clean(term)
  return [...roster,...extras].filter(s=>(!ready||s.bytes)&&(!q||clean(s.name).includes(q)||s.number?.startsWith(q)||String(+s.number).startsWith(q)))

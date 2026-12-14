@@ -58,3 +58,46 @@ assert.equal(landing(154.4,0,492).target,154)
 assert.equal(landing(154.6,0,492).target,155)
 assert.equal(landing(10,1,0).target,0)
 console.log('Pokédex lookup, sprite mapping, wheel limits and easing passed')
+
+import {existsSync,readFileSync} from 'node:fs'
+import {decodePack} from './index.js'
+import {previewLCD} from '../src/lcd.js'
+const rosterFile=new URL('./roster.json',import.meta.url)
+if(existsSync(rosterFile)){
+ const decoded=decodePack(JSON.parse(readFileSync(rosterFile,'utf8')))
+ const rows=entries(decoded)
+ assert.equal(rows.length,493)
+ assert.equal(decoded.length,664)
+ assert.equal(rows.filter(r=>r.variants.length===2).length,93)
+ assert.equal(rows.filter(r=>r.variants.length>2).length,13)
+ assert.deepEqual(rows[154].bytes,companions[0].bytes)
+ assert.deepEqual(entries(decoded,'nidoran').map(r=>r.number),['029','032'])
+ assert.deepEqual(entries(decoded,'025')[0].variants.map(v=>v.variant),['Male','Female'])
+ assert.equal(rows[200].variants.length,29)
+ assert(rows[478].variants.some(v=>v.variant==='Wash'))
+ const seen=new Set()
+ for(const [i,row] of rows.entries()){
+  assert.equal(+row.number,i+1)
+  assert(row.bytes)
+  for(const v of row.variants){
+   assert.equal(v.name,row.name)
+   assert.equal(v.id.slice(3,6),row.number)
+   seen.add(v.id)
+   const lcd=previewLCD(v.bytes)
+   for(let frame=0;frame<2;frame++){
+    const pixels=lcd.render().pixels
+    let ink=0
+    for(let y=0;y<46;y++)for(let x=0;x<64;x++){
+     const offset=frame*768+2*((y>>3)*64+x)
+     const shade=((v.bytes[offset]>>(y%8)&1)<<1)|(v.bytes[offset+1]>>(y%8)&1)
+     assert.equal(pixels[y*96+32+x],shade)
+     ink+=shade
+    }
+    assert(ink>0,v.id)
+    assert(lcd.advance())
+   }
+  }
+ }
+ assert.equal(seen.size,decoded.length)
+ console.log('493 numbered entries, 664 selectable sprites and 1,328 LCD frames verified')
+}
