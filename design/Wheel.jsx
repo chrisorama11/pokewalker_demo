@@ -1,7 +1,8 @@
+import {topPulls} from './secret.js'
 import React,{useLayoutEffect,useRef} from 'react'
 import {clamp,stretch,landing,ease} from './wheel.js'
 
-export function Wheel({rows,start,change,confirm}){
+export function Wheel({rows,start,change,confirm,reveal}){
  const ref=useRef(),onConfirm=useRef(confirm)
  useLayoutEffect(()=>{onConfirm.current=confirm},[confirm])
  const last=rows.length-1
@@ -10,6 +11,7 @@ export function Wheel({rows,start,change,confirm}){
   if(!el||last<0)return
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let pos=start,active=-1,goal=start,frame,timer,drag
+  let pulls=topPulls()
   const slots=Array.from(el.children)
   // Search and filters can replace every entry without changing its index.
   for(const slot of slots)delete slot.dataset.index
@@ -18,6 +20,7 @@ export function Wheel({rows,start,change,confirm}){
    pos=value
    const index=clamp(Math.round(value),last)
    if(active!==index){
+    if(index>0)pulls=topPulls()
     active=index
     change(index)
     const row=rows[index]
@@ -80,6 +83,9 @@ export function Wheel({rows,start,change,confirm}){
    const g=drag;drag=null
    if(e.type!=='pointerup'){settle(active);return}
    if(!g.moved){settle(g.hit==null?active:Number(g.hit));return}
+   if(reveal&&g.p<=.01&&e.clientY-g.y>height()*.7&&pulls(e.timeStamp,30)){
+    reveal();return
+   }
    const v=reduced.matches||e.timeStamp-g.t>70?0:g.v
    const {target,duration}=landing(pos,v,last)
    settle(target,duration)
@@ -88,6 +94,15 @@ export function Wheel({rows,start,change,confirm}){
    if(e.ctrlKey||!e.deltaY)return
    e.preventDefault()
    if(drag)return
+   if(reveal&&pos<=0&&e.deltaY<0){
+    const notch=e.deltaMode!==0||Math.abs(e.deltaY)===100||Math.abs(e.deltaY)===120
+    if(pulls(e.timeStamp,notch?30:-e.deltaY,notch)){reveal();return}
+    if(!reduced.matches){
+     stop();paint(stretch(pos+Math.max(-.49,e.deltaY/height()),last))
+     timer=setTimeout(()=>settle(0,155),65)
+    }
+    return
+   }
    // Coarse mouse notches advance one entry. Trackpads supply their own momentum.
    if(e.deltaMode!==0||Math.abs(e.deltaY)>=90){
     settle(Math.round(goal)+Math.sign(e.deltaY),145)
@@ -102,6 +117,7 @@ export function Wheel({rows,start,change,confirm}){
    if(e.key==='Enter'){stop();paint(active);onConfirm.current();return}
    if(!delta&&e.key!=='Home'&&e.key!=='End')return
    e.preventDefault()
+   if(reveal&&pos<=0&&delta<0&&!e.repeat&&pulls(e.timeStamp,30)){reveal();return}
    if(delta)settle(Math.round(goal)+delta,145)
    else {stop();goal=e.key==='Home'?0:last;paint(goal)}
   }

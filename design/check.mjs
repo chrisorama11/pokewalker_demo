@@ -101,3 +101,18 @@ if(existsSync(rosterFile)){
  assert.equal(seen.size,decoded.length)
  console.log('493 numbered entries, 664 selectable sprites and 1,328 LCD frames verified')
 }
+
+import {exactSecret,secret,topPulls} from './secret.js'
+assert(!all.some(s=>s.number===secret.number))
+for(const q of ['missingno','MissingNo.',' Missing No. '])assert(exactSecret(q))
+for(const q of ['','mis','missing','000','missingnope'])assert(!exactSecret(q))
+const gesture=topPulls()
+for(let t=0;t<650;t+=10)assert(!gesture(t,7,false))
+assert(!gesture(900,40,false))
+assert(gesture(1200,40,false))
+const slow=topPulls()
+assert(!slow(0,30)&&!slow(500,30)&&!slow(4100,30))
+assert(!slow(4350,30)&&slow(4650,30))
+const lcdSecret=previewLCD(secret.bytes)
+assert(lcdSecret.render().pixels.slice(0,96*45).some((v,i)=>v&&i%96>45))
+console.log('Hidden entry lookup, pull threshold, timeout and LCD passed')

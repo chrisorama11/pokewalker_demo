@@ -100,3 +100,9 @@ Run `node design/pack.mjs "/path/to/Pokewalker-Sprites"` with Python 3 and Pillo
 Mapped 664 APNG files to 493 National numbers. Kept all 93 sex pairs and 13 sets of alternate forms under their own species. Separate numbers 029 and 032 remain distinct. The unqualified 201, 412 and 413 files have blank second frames, so their first frames are held. Named forms take precedence over unqualified Base variants. Preserved separate choices where the imagery is identical.
 
 Verified the packed starter against the original Cyndaquil, every sprite ID and both LCD frames per file with node design/check.mjs. npm test passed. Checked male and female Pikachu, transfer to the device, reopening on the same variant and Rotom Wash in Chrome at 390 × 844.
+
+## 14 — Pokédex visual pass
+
+Removed sprite import controls and status copy from the review picker. Kept Search, variant selection and a single confirmation button. Added a red frame, pale grid behind the sprite, a highlighted wheel row and short, reduced-motion-aware transitions. The bottom-origin opening follows [Emil Kowalski’s animation guidance](https://emilkowal.ski/ui/good-vs-great-animations).
+
+MissingNo. uses an original LCD pattern. Search the full name or move past 001 three times in succession in the unfiltered wheel. It never joins the regular list. Verified all three pulls, transfer to the LCD, ordinary reopening, name search and Pikachu controls in Chrome on desktop and at 390 × 844. The touch layout was emulated. node design/check.mjs and npm test passed. The supplied roster stays in the local builds.

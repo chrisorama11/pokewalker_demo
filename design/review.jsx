@@ -5,7 +5,8 @@ import {createRoot} from 'react-dom/client'
 import {studio} from './studio.js'
 import {companions} from './companions.js'
 import {entries,decodePack} from './index.js'
-import {readCollection,addFiles,paths} from '../src/collection.js'
+import {secret,exactSecret} from './secret.js'
+import {readCollection,paths} from '../src/collection.js'
 import {Mems} from '../src/Mems.jsx'
 import {Control} from '../src/Controls.jsx'
 import css from './review.css?inline'
@@ -24,12 +25,12 @@ const Sprite=React.memo(function Sprite({item}){
   </g>)}
  </svg>
 })
-function Library({item,select,items,update}){
- const dialog=useRef(),file=useRef()
- const [q,query]=useState(''),[ready,only]=useState(false),[status,set]=useState('')
+function Library({item,select,items}){
+ const dialog=useRef()
+ const [q,query]=useState('')
  const [index,change]=useState(0),[session,reset]=useState(0)
  React.useLayoutEffect(()=>{if(session)dialog.current.querySelector(".wheel")?.focus({preventScroll:true})},[session])
- const list=React.useMemo(()=>entries(items,q,ready).filter(row=>pack||ready||row.number),[items,q,ready])
+ const list=React.useMemo(()=>exactSecret(q)?[secret]:entries(items,q).filter(row=>row.number),[items,q])
  const [choices,pick]=useState({})
  const start=q?0:Math.max(0,list.findIndex(s=>s.number?item.number===s.number:s.bytes===item.bytes))
  const species=list[index]
@@ -38,19 +39,12 @@ function Library({item,select,items,update}){
  const row=variants.find(v=>v.id===current)??variants[0]??species
  function chooseVariant(id){pick(prev=>({...prev,[species.number]:id}))}
  const sexes=variants.length===2&&variants[0].variant==='Male'&&variants[1].variant==='Female'
- async function load(e){
-  const files=Array.from(e.target.files);e.target.value=''
-  if(!files.length)return
-  const batch=await addFiles(items.filter(s=>s!==initial),files,(i,n)=>set('Reading '+i+' of '+n))
-  update([initial,...batch.items.slice(1)]);query('');only(!pack)
-  set(batch.added+' added · '+batch.duplicate+' duplicates · '+batch.failed.length+' skipped')
- }
  function choose(s){
   if(!s?.bytes)return
   select(s);dialog.current.close()
  }
  function open(){
-  query('');only(!item.number);pick({});set('');reset(n=>n+1)
+  query('');pick({});reset(n=>n+1)
   dialog.current.showModal()
 
  }
@@ -59,26 +53,23 @@ function Library({item,select,items,update}){
   <dialog ref={dialog} aria-label="Pokédex" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
    <section className="catalog">
     <header><h2>Pokédex</h2><button aria-label="Close" onClick={()=>dialog.current.close()}>×</button></header>
-    <div className="lcd">
+    <div className="lcd" data-secret={row===secret}>
      {row?.bytes?<Sprite item={row}/>:<span className="missing">?</span>}
      <div><small>{row?.number?'No. '+row.number:row?'EXTRA':'—'}</small><strong>{row?.name||'—'}</strong>
-     <span>{row?.bytes?row.bytes===item.bytes?'On Pokéwalker':row.variant||'Ready to walk':row?'Sprite missing':''}</span></div>
+     </div>
     </div>
     <div className="filters">
-     <input type="search" placeholder="Name or №" aria-label="Name or number" value={q} onKeyDown={e=>{if(e.key==='Enter')choose(row);if(e.key==='ArrowDown'){e.preventDefault();dialog.current.querySelector('.wheel')?.focus()}}} onChange={e=>query(e.target.value)}/>
-     {!pack&&<><button aria-pressed={!ready} onClick={()=>only(false)}>All</button><button aria-pressed={ready} onClick={()=>only(true)}>Ready</button></>}
+     <input type="search" placeholder="Search…" aria-label="Search" value={q} onKeyDown={e=>{if(e.key==='Enter')choose(row);if(e.key==='ArrowDown'){e.preventDefault();dialog.current.querySelector('.wheel')?.focus()}}} onChange={e=>query(e.target.value)}/>
      {sexes?variants.map(v=><button key={v.id} className="sex" aria-label={v.variant} aria-pressed={v.id===row.id} onClick={()=>chooseVariant(v.id)}>{v.variant==='Male'?'♂':'♀'}</button>):
       variants.length>1?<select aria-label="Form" value={row.id} onChange={e=>chooseVariant(e.target.value)}>
        {variants.map(v=><option key={v.id} value={v.id}>{v.variant||'Base'}</option>)}
       </select>:null}
     </div>
-    <Wheel key={session} rows={list} start={start} change={change} confirm={()=>choose(row)}/>
+    <Wheel key={session} reveal={q===''?()=>query(secret.name):null} rows={list} start={start} change={change} confirm={()=>choose(row)}/>
     <footer>
-     <input hidden multiple ref={file} type="file" accept=".png,.apng,.bin" onChange={load}/>
-     <button onClick={()=>file.current.click()}>Add sprites</button>
      <button disabled={!row?.bytes} onClick={()=>choose(row)}>Walk together</button>
     </footer>
-    {status&&<div role="status">{status}</div>}
+
    </section>
   </dialog>
  </>
@@ -127,7 +118,7 @@ function Story({item}){
  </article>
 }
 function Review(){
- const [items,update]=useState(initialItems)
+ const [items]=useState(initialItems)
  const [routeName,page]=useState(location.hash||document.body.dataset.start||''),[item,select]=useState(initial)
  const teardown=['#teardown','#pcb'].includes(routeName)
  const api=useRef(),[clip,setClip]=useState(false)
@@ -144,7 +135,7 @@ function Review(){
  {teardown?<Pokewalker viewer embed initialStage={routeName==='#pcb'?9:0} art={item.bytes}/>:routeName==='#article'?<Story item={item}/>:<main>
   <Model api={api} item={item}/>
   <div className="dock">
-   <div className="tools"><Library item={item} select={select} items={items} update={update}/>
+   <div className="tools"><Library item={item} select={select} items={items}/>
     <Control name="Flip device" onClick={()=>api.current?.flip()}/>
     <button className="clip" aria-pressed={clip} onClick={()=>{api.current?.setClip(!clip);setClip(!clip)}} title={clip?'Use flat cover':'Fit belt clip'}>Clip</button>
     <Control name="Zoom in" aria-label="Toggle magnification" title="Toggle magnification" onClick={()=>api.current?.zoom()}/>
