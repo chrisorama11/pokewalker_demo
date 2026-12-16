@@ -36,7 +36,7 @@ export function Wheel({rows,start,change,confirm,reveal}){
      slot.dataset.index=n
      slot.children[0].textContent=row.number||'—'
      slot.children[1].textContent=row.name
-     slot.children[2].hidden=!row.bytes
+     slot.classList.toggle('unavailable',!row.bytes)
     }
     const d=n-value,angle=reduced.matches?0:d*.39
     const y=reduced.matches?d:Math.sin(angle)/.39
@@ -46,7 +46,7 @@ export function Wheel({rows,start,change,confirm,reveal}){
    })
   }
   function stop(){
-   cancelAnimationFrame(frame);clearTimeout(timer);goal=pos
+   cancelAnimationFrame(frame);clearTimeout(timer);frame=timer=undefined;goal=pos
   }
   function settle(to,ms=200){
    stop()
@@ -56,15 +56,18 @@ export function Wheel({rows,start,change,confirm,reveal}){
    function step(now){
     const t=(now-time)/ms
     paint(ease(from,goal,t))
-    if(t<1)frame=requestAnimationFrame(step)
+    frame=t<1?requestAnimationFrame(step):undefined
    }
    frame=requestAnimationFrame(step)
   }
   function down(e){
    if(!e.isPrimary||e.button!==0)return
+   const rolling=frame!==undefined||timer!==undefined
    el.focus({preventScroll:true});stop()
    el.setPointerCapture(e.pointerId)
-   drag={id:e.pointerId,y:e.clientY,p:pos,t:e.timeStamp,v:0,moved:false,
+   const center=el.getBoundingClientRect().top+el.clientHeight/2
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,p:pos,t:e.timeStamp,v:0,moved:false,
+    selected:!rolling&&Math.abs(e.clientY-center)<height()/2&&Math.abs(pos-active)<.05,
     hit:e.target.closest('[data-index]')?.dataset.index}
   }
   function move(e){
@@ -82,7 +85,11 @@ export function Wheel({rows,start,change,confirm,reveal}){
    if(!drag||drag.id!==e.pointerId)return
    const g=drag;drag=null
    if(e.type!=='pointerup'){settle(active);return}
-   if(!g.moved){settle(g.hit==null?active:Number(g.hit));return}
+   if(!g.moved){
+    if(g.selected&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<5)onConfirm.current()
+    else settle(g.hit==null?active:Number(g.hit))
+    return
+   }
    if(reveal&&g.p<=.01&&e.clientY-g.y>height()*.7&&pulls(e.timeStamp,30)){
     reveal();return
    }
@@ -130,7 +137,7 @@ export function Wheel({rows,start,change,confirm,reveal}){
   }
  },[rows,start])
  if(last<0)return <div className="empty">No matching entries</div>
- return <div className="wheel" role="spinbutton" tabIndex={0} aria-label="Pokémon" aria-valuemin={1} aria-valuemax={rows.length} ref={ref}>
-  {Array.from({length:7},(_,i)=><div key={i} aria-hidden="true"><small/><b/><i/></div>)}
+ return <div className="wheel" role="spinbutton" tabIndex={0} aria-label="Pokémon" aria-description="Tap the highlighted row or press Enter to select." aria-valuemin={1} aria-valuemax={rows.length} ref={ref}>
+  {Array.from({length:7},(_,i)=><div key={i} aria-hidden="true"><small/><b/></div>)}
  </div>
 }

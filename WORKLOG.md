@@ -106,3 +106,11 @@ Verified the packed starter against the original Cyndaquil, every sprite ID and 
 Removed sprite import controls and status copy from the review picker. Kept Search, variant selection and a single confirmation button. Added a red frame, pale grid behind the sprite, a highlighted wheel row and short, reduced-motion-aware transitions. The bottom-origin opening follows [Emil Kowalski’s animation guidance](https://emilkowal.ski/ui/good-vs-great-animations).
 
 MissingNo. uses an original LCD pattern. Search the full name or move past 001 three times in succession in the unfiltered wheel. It never joins the regular list. Verified all three pulls, transfer to the LCD, ordinary reopening, name search and Pikachu controls in Chrome on desktop and at 390 × 844. The touch layout was emulated. node design/check.mjs and npm test passed. The supplied roster stays in the local builds.
+
+## 15 — Simplified device and Pokédex
+
+The review opens on a larger device with two actions. The clip control appears when the rear faces the camera. Pinch or scroll to zoom, double-tap the case to reset. Keyboard shortcuts include F, Home and plus/minus. The article remains reachable through Teardown.
+
+Tap a stationary highlighted row or the preview to select. A tap during motion stops the wheel. Removed the confirmation footer, repeated icons and header stripes. Retained search, sex and form choices, and the hidden entry.
+
+Verified drag, rear control, clip, reset, selection and the teardown link in Chrome with desktop and 390 × 844 and 375 × 812 layouts. Tested pinch handoff with simulated pointer data only. The design build, design checks with 664 local sprites and npm test passed. The production entry remains separate.

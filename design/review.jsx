@@ -8,7 +8,6 @@ import {entries,decodePack} from './index.js'
 import {secret,exactSecret} from './secret.js'
 import {readCollection,paths} from '../src/collection.js'
 import {Mems} from '../src/Mems.jsx'
-import {Control} from '../src/Controls.jsx'
 import css from './review.css?inline'
 
 const pack=Object.values(import.meta.glob('./roster.json',{eager:true,import:'default'}))[0]
@@ -49,15 +48,15 @@ function Library({item,select,items}){
 
  }
  return <>
-  <button className="dex" aria-label="Open Pokédex" onClick={open} aria-haspopup="dialog"><Sprite item={item}/><b>{item.name}</b> <span>Pokédex ⌄</span></button>
+  <button className="dex" aria-label="Open Pokédex" onClick={open} aria-haspopup="dialog">Pokédex</button>
   <dialog ref={dialog} aria-label="Pokédex" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
    <section className="catalog">
     <header><h2>Pokédex</h2><button aria-label="Close" onClick={()=>dialog.current.close()}>×</button></header>
-    <div className="lcd" data-secret={row===secret}>
+    <button type="button" className="lcd" disabled={!row?.bytes} aria-label={row?'Choose '+row.name:'No match'} onClick={()=>choose(row)} data-secret={row===secret}>
      {row?.bytes?<Sprite item={row}/>:<span className="missing">?</span>}
-     <div><small>{row?.number?'No. '+row.number:row?'EXTRA':'—'}</small><strong>{row?.name||'—'}</strong>
-     </div>
-    </div>
+     <span><small>{row?.number?'No. '+row.number:row?'EXTRA':'—'}</small><strong>{row?.name||'—'}</strong>
+     </span>
+    </button>
     <div className="filters">
      <input type="search" placeholder="Search…" aria-label="Search" value={q} onKeyDown={e=>{if(e.key==='Enter')choose(row);if(e.key==='ArrowDown'){e.preventDefault();dialog.current.querySelector('.wheel')?.focus()}}} onChange={e=>query(e.target.value)}/>
      {sexes?variants.map(v=><button key={v.id} className="sex" aria-label={v.variant} aria-pressed={v.id===row.id} onClick={()=>chooseVariant(v.id)}>{v.variant==='Male'?'♂':'♀'}</button>):
@@ -66,10 +65,6 @@ function Library({item,select,items}){
       </select>:null}
     </div>
     <Wheel key={session} reveal={q===''?()=>query(secret.name):null} rows={list} start={start} change={change} confirm={()=>choose(row)}/>
-    <footer>
-     <button disabled={!row?.bytes} onClick={()=>choose(row)}>Walk together</button>
-    </footer>
-
    </section>
   </dialog>
  </>
@@ -92,15 +87,15 @@ function Count(){
   <p>In this example, counting starts on the third pulse. The threshold is illustrative, not a claim about the firmware.</p>
  </div>
 }
-function Model({item,stage,api}){
+function Model({item,stage,api,onRear}){
  const ref=useRef(),[failed,fail]=useState(false)
  useEffect(()=>{
-  try{api.current=studio(ref.current,item.bytes)}catch(e){fail(true);console.error(e)}
+  try{api.current=studio(ref.current,item.bytes,onRear)}catch(e){fail(true);console.error(e)}
   return ()=>{api.current?.dispose();api.current=null}
  },[])
  useEffect(()=>{api.current?.select(item.bytes)},[item])
  useEffect(()=>{if(stage!=null)api.current?.stage(stage)},[stage])
- return failed?<p>This preview requires WebGL 2.</p>:<canvas ref={ref} tabIndex={stage==null?0:-1} aria-label={stage==null?'Pokéwalker. Left arrow, Enter and right arrow operate the buttons.':'Pokéwalker assembly'}/>
+ return failed?<p>This preview requires WebGL 2.</p>:<canvas ref={ref} tabIndex={stage==null?0:-1} aria-label={stage==null?'Pokéwalker. Left arrow, Enter and right arrow operate the buttons. F flips, plus and minus zoom, Home resets.':'Pokéwalker assembly'}/>
 }
 function Story({item}){
  const [i,go]=useState(0),api=useRef()
@@ -121,26 +116,24 @@ function Review(){
  const [items]=useState(initialItems)
  const [routeName,page]=useState(location.hash||document.body.dataset.start||''),[item,select]=useState(initial)
  const teardown=['#teardown','#pcb'].includes(routeName)
- const api=useRef(),[clip,setClip]=useState(false)
+ const api=useRef(),[clip,setClip]=useState(false),[rear,setRear]=useState(false)
+ const article=routeName==='#article'
  useEffect(()=>{
-  function route(){page(location.hash||document.body.dataset.start||'');window.scrollTo(0,0);if(location.hash==='#article'||location.hash==='#teardown')setClip(false)}
+  function route(){page(location.hash||document.body.dataset.start||'');window.scrollTo(0,0);setClip(false);setRear(false)}
   window.addEventListener('hashchange',route)
   return ()=>window.removeEventListener('hashchange',route)
  },[])
- return <><style>{css}</style><nav><a href="#device"><b>Pokéwalker</b> <small>NTR-032</small></a>
+ return <><style>{css}</style>{(article||teardown)&&<nav><a href="#device"><b>Pokéwalker</b> <small>NTR-032</small></a>
  <div className="views">
   <a href={teardown?'#device':'#teardown'}>{teardown?'← Device':'Teardown'}</a>
   <a href={routeName==='#article'?'#device':'#article'}>{routeName==='#article'?'← Device':'Step counter'}</a>
- </div></nav>
+ </div></nav>}
  {teardown?<Pokewalker viewer embed initialStage={routeName==='#pcb'?9:0} art={item.bytes}/>:routeName==='#article'?<Story item={item}/>:<main>
-  <Model api={api} item={item}/>
-  <div className="dock">
-   <div className="tools"><Library item={item} select={select} items={items}/>
-    <Control name="Flip device" onClick={()=>api.current?.flip()}/>
-    <button className="clip" aria-pressed={clip} onClick={()=>{api.current?.setClip(!clip);setClip(!clip)}} title={clip?'Use flat cover':'Fit belt clip'}>Clip</button>
-    <Control name="Zoom in" aria-label="Toggle magnification" title="Toggle magnification" onClick={()=>api.current?.zoom()}/>
-    <Control name="Reset" onClick={()=>api.current?.reset()}/>
-   </div>
+  <Model api={api} item={item} onRear={setRear}/>
+  <div className="tools">
+   <Library item={item} select={select} items={items}/>
+   {rear&&<button aria-pressed={clip} onClick={()=>{api.current?.setClip(!clip);setClip(!clip)}}>{clip?'Remove clip':'Fit clip'}</button>}
+   <a href="#teardown">Teardown</a>
   </div>
  </main>}</>
 }

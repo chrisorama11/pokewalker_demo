@@ -1,5 +1,5 @@
 import {beltClip} from './clip.js'
-import {turn,orient,coast,limit} from './turn.js'
+import {turn,orient,coast,limit,pinch,magnify,rearVisible} from './turn.js'
 import {wear} from './wear.js'
 import * as T from 'three'
 import {assembly} from '../src/device.js'
@@ -9,7 +9,7 @@ import {buttonAt} from '../src/interaction.js'
 
 // An isolated product photography study. Three luminous panels reflect in
 // the moulding as it turns. A long lens keeps perspective subtle.
-export function studio(canvas,art){
+export function studio(canvas,art,onRear){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(24,1,1,500)
  const set=new T.Scene()
@@ -37,14 +37,21 @@ export function studio(canvas,art){
  let shadow=contactShadow(renderer,scene,d.root,key)
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
  let x=-.17,y=-.22,p=0,scale=1,drag,pressed,timer,frame,guide=false
+ const fingers=pinch()
+ let rear=false,tap
+ function span(){return canvas.clientWidth<canvas.clientHeight?55:58}
  function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
   const {size,open}=pose(d,p,w/h,x,y)
-  if(!guide)orient(d.root,x,y)
+  if(!guide){
+   orient(d.root,x,y)
+   const facing=rearVisible(x,y)
+   if(rear!==facing){rear=facing;onRear?.(rear)}
+  }
   camera.aspect=w/h
   camera.position.z=165
-  camera.fov=T.MathUtils.radToDeg(2*Math.atan((guide?size:62/scale)/Math.min(1,w/h)/330))
+  camera.fov=T.MathUtils.radToDeg(2*Math.atan((guide?size:span()/scale)/Math.min(1,w/h)/330))
   camera.updateProjectionMatrix()
   shadow.update(open)
   renderer.render(scene,camera)
@@ -91,22 +98,43 @@ export function studio(canvas,art){
   ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
   return buttonAt(d,ray)
  }
+ function reset(){
+  const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v))
+  animate(x+wrap(-.17-x),y+wrap(-.22-y),0)
+ }
+ function zoom(value){
+  cancelAnimationFrame(frame)
+  scale=magnify(value)
+  frame=requestAnimationFrame(draw)
+ }
+ function cancel(e){
+  fingers.up(e)
+  if(drag?.id===e.pointerId)drag=null
+ }
  const events={
+  wheel(e){
+   if(guide||drag)return
+   e.preventDefault()
+   zoom(scale*Math.exp(-e.deltaY*(e.ctrlKey ? .009 : .0015)*(e.deltaMode===1?16:1)))
+  },
   pointerdown(e){
-   if(guide||!e.isPrimary||e.button!==0)return
+   if(guide||e.button!==0)return
    cancelAnimationFrame(frame)
    canvas.setPointerCapture(e.pointerId)
-   const diameter=Math.min(canvas.clientWidth,canvas.clientHeight)*48*scale/62
+   if(fingers.down(e,scale)){drag=null;tap=null;return}
+   const diameter=Math.min(canvas.clientWidth,canvas.clientHeight)*48*scale/span()
    drag={left:e.clientX,top:e.clientY,id:e.pointerId,diameter,time:e.timeStamp,
     button:hit(e),vx:0,vy:0,moving:false}
   },
   pointermove(e){
    if(guide)return
+   const next=fingers.move(e,scale)
+   if(next!=null){zoom(next);return}
    if(!drag){canvas.style.cursor=hit(e)?'pointer':'grab';return}
    if(e.pointerId!==drag.id)return
    const dx=e.clientX-drag.left,dy=e.clientY-drag.top
    if(!drag.moving&&Math.hypot(dx,dy)<4)return
-   drag.moving=true
+   drag.moving=true;tap=null
    const dt=Math.max(8,e.timeStamp-drag.time)
    const [a,b]=turn(x,y,dx,dy,drag.diameter)
    const smooth=(prev,angle)=>T.MathUtils.clamp(.4*prev+.6*angle/dt,-.004,.004)
@@ -118,17 +146,31 @@ export function studio(canvas,art){
    frame=requestAnimationFrame(draw)
   },
   pointerup(e){
+   if(fingers.up(e))return
    if(!drag||e.pointerId!==drag.id)return
    const g=drag
    drag=null
-   if(!g.moving&&g.button&&g.button===hit(e))press(g.button)
+   if(!g.moving){
+    const previous=tap
+    tap=null
+    if(g.button){
+     if(g.button===hit(e))press(g.button)
+    }else if(previous&&e.timeStamp-previous.timeStamp<340&&
+     Math.hypot(e.clientX-previous.clientX,e.clientY-previous.clientY)<24)reset()
+    else tap=e
+   }
    if(g.moving&&!quiet.matches&&e.timeStamp-g.time<65){
     cancelAnimationFrame(frame)
     glide(g.vx,g.vy)
    }
   },
-  lostpointercapture(){drag=null},
+  pointercancel:cancel,lostpointercapture:cancel,
   keydown(e){
+   if(guide)return
+   if(e.key==='Home')reset()
+   if(e.key==='+'||e.key==='=')zoom(scale*1.12)
+   if(e.key==='-')zoom(scale/1.12)
+   if(e.key.toLowerCase()==='f')animate(-.1,Math.round(y/Math.PI)*Math.PI-Math.PI+.08,0,scale)
    const i=['ArrowLeft','Enter','ArrowRight'].indexOf(e.key)
    if(!guide&&i!==-1){e.preventDefault();press(d.buttons[i])}
   }
@@ -137,7 +179,6 @@ export function studio(canvas,art){
  const walk=setInterval(()=>{if(!quiet.matches&&!drag&&!document.hidden&&p===0&&d.tick())draw()},400)
  return {
   select(bytes){d.changeSprite(bytes);draw()},
-  flip(){animate(-.1,Math.round(y/Math.PI)*Math.PI-Math.PI+.08,0,scale)},
   setClip(on){
    if(on)d.lid.add(clip)
    else d.lid.remove(clip)
@@ -146,8 +187,6 @@ export function studio(canvas,art){
    const rear=Math.PI+Math.round((y-Math.PI)/(2*Math.PI))*2*Math.PI
    animate(.13,rear+(on?.56:.08),0,1)
   },
-  reset(){const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));animate(x+wrap(-.17-x),y+wrap(-.22-y),0)},
-  zoom(){animate(x,y,0,scale>1?1:1.42)},
   stage(value){
    guide=true;p=value;draw()
    if(!quiet.matches)canvas.animate([{opacity:.2,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:290,easing:'ease-out'})
